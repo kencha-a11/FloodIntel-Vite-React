@@ -1,0 +1,46 @@
+/* ============================================================
+   BUTTONS
+   ============================================================ */
+button, .primary-button, .secondary-button, .archive-refresh, .btn {
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  padding: 0.55rem 0.95rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  line-height: 1.2;
+}
+
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.primary-button, .btn-primary, button:where([type="submit"]) {
+  background: var(--primary);
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
+}
+.primary-button:hover, .btn-primary:hover, button:where([type="submit"]:hover) {
+  background: var(--primary-hover);
+}
+
+.secondary-button, .archive-refresh, .btn-secondary, button:where([type="button"]:not(.primary-button, .btn-primary, .danger)) {
+  background: var(--surface-2);
+  color: var(--text-soft);
+  border-color: var(--border);
+}
+.secondary-button:hover, .archive-refresh:hover, .btn-secondary:hover, button:where([type="button"]:not(.primary-button, .btn-primary, .danger):hover) {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+button.danger { background: var(--danger); color: #fff; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }

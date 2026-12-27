@@ -1,0 +1,1 @@
+export function startMap(data: { points: unknown[]; token: string | null }): (() => void) | undefined;

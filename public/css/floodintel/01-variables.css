@@ -1,0 +1,88 @@
+/* =========================================================
+   FLOODINTEL DESIGN SYSTEM
+   Municipal Disaster Monitoring & Reporting System
+   Consolidated stylesheet — preserves existing fi-* classes
+========================================================= */
+
+:root {
+    color-scheme: light;
+
+    /* Brand */
+    --fi-primary-dark: #123b57;
+    --fi-accent: #16a085;
+
+    /* Semantic colors */
+    --fi-success-soft: #e9f7ef;
+    --fi-warning-soft: #fff5df;
+    --fi-danger-soft: #fff0f1;
+    --fi-info-soft: #eaf3ff;
+
+    /* Surfaces and text */
+    --fi-background: #f3f6f9;
+    --fi-surface-subtle: #f8fafc;
+    --fi-muted: #66788a;
+
+    /* Shape, spacing, and elevation */
+    --fi-transition: 160ms ease;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    min-height: 100%;
+    scroll-behavior: smooth;
+}
+
+body {
+    min-height: 100vh;
+    margin: 0;
+    color: var(--fi-text);
+    background: var(--fi-background);
+    font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button,
+a,
+input,
+select,
+textarea,
+summary {
+    -webkit-tap-highlight-color: transparent;
+}
+
+a {
+    color: var(--fi-primary);
+    text-decoration: none;
+}
+
+a:hover {
+    color: var(--fi-primary-hover);
+}
+
+button {
+    cursor: pointer;
+}
+
+img,
+svg {
+    max-width: 100%;
+}
+
+:focus-visible {
+    outline: 3px solid rgb(23 105 170 / 25%);
+    outline-offset: 2px;
+}

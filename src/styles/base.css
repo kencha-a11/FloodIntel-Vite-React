@@ -1,0 +1,57 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+  color-scheme: light;
+  --bg: var(--fi-bg);
+  --bg-elev: var(--fi-surface);
+  --surface: var(--fi-surface);
+  --surface-2: var(--fi-surface-muted);
+  --surface-hover: #eef2f7;
+  --border: var(--fi-border);
+  --border-strong: var(--fi-border-strong);
+  --text: var(--fi-text);
+  --text-soft: var(--fi-text-secondary);
+  --muted: var(--fi-text-muted);
+  --primary: var(--fi-primary);
+  --primary-hover: var(--fi-primary-hover);
+  --primary-soft: var(--fi-primary-soft);
+  --danger: var(--fi-danger);
+  --danger-soft: var(--fi-danger-bg);
+  --success: var(--fi-success);
+  --success-soft: var(--fi-success-bg);
+  --warning: var(--fi-warning);
+  --warning-soft: var(--fi-warning-bg);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow-sm: var(--fi-shadow-sm);
+  --shadow: var(--fi-shadow-md);
+  --sidebar-w: 252px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body, #root {
+  min-height: 100%;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+  text-align: left;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 { margin: 0 0 0.4em; font-weight: 600; letter-spacing: -0.02em; color: var(--text); line-height: 1.25; }
+h1 { font-size: 1.7rem; }
+h2 { font-size: 1.35rem; }
+h3 { font-size: 1.02rem; }
+h4 { font-size: 0.9rem; }
+p { margin: 0 0 0.7em; color: var(--muted); }
+a { color: var(--primary); text-decoration: none; }
+a:hover { text-decoration: underline; }

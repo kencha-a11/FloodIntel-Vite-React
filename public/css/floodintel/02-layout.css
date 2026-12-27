@@ -1,0 +1,57 @@
+/* =========================================================
+   APPLICATION SHELL
+========================================================= */
+
+.fi-logout-button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 13px;
+    margin-bottom: 5px;
+    border: 0;
+    border-radius: 9px;
+    color: #c5d6e4;
+    background: transparent;
+    font-size: 13px;
+    text-align: left;
+    text-decoration: none;
+    transition: background var(--fi-transition), color var(--fi-transition);
+}
+
+.fi-logout-button {
+    margin: 0;
+    color: #f0b5bc;
+}
+
+.fi-logout-button:hover {
+    color: #fff;
+    background: rgb(180 35 50 / 22%);
+}
+
+/* =========================================================
+   HEADER AND PAGE CONTENT
+========================================================= */
+
+.fi-page-heading h1 {
+    margin: 0;
+    color: #162c40;
+    font-size: 21px;
+    font-weight: 750;
+    letter-spacing: -0.45px;
+    line-height: 1.25;
+}
+
+.fi-page-heading p {
+    margin: 5px 0 0;
+    color: var(--fi-muted);
+    font-size: 12px;
+}
+
+.fi-content {
+    width: 100%;
+    max-width: 1600px;
+    padding: 28px 30px;
+    margin: 0 auto;
+}

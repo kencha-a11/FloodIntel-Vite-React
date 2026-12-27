@@ -1,0 +1,66 @@
+/* ============================================================
+   LOGIN / LOADING SCREEN
+   ============================================================ */
+.loading-screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.loader {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid var(--border);
+  border-top-color: var(--primary);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.login-layout {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+}
+.login-brand {
+  background: linear-gradient(155deg, #0f172a 0%, #172554 55%, #1e3a8a 100%);
+  padding: 3rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-right: 1px solid var(--border);
+}
+.login-brand .brand-mark { margin-bottom: 0.4rem; }
+.brand-name { font-size: 1.1rem; font-weight: 700; }
+.brand-message { margin: auto 0; }
+.brand-message h1 { font-size: 2.3rem; line-height: 1.15; margin: 0.75rem 0; }
+.brand-message p { color: #cbd5e1; font-size: 0.92rem; max-width: 38ch; }
+.brand-footer { font-size: 0.78rem; color: #94a3b8; letter-spacing: 0.04em; }
+
+.login-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: var(--bg);
+}
+.login-form {
+  width: 100%;
+  max-width: 380px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 2rem;
+  box-shadow: var(--shadow);
+}
+.login-form h2 { font-size: 1.35rem; margin-bottom: 0.25rem; }
+.form-description { font-size: 0.84rem; color: var(--muted); margin-bottom: 1.35rem; }
+.login-form label { margin-top: 0.75rem; }
+.login-form .primary-button { width: 100%; margin-top: 1.1rem; padding: 0.65rem; font-weight: 600; }
+.login-note { font-size: 0.74rem; color: var(--muted); margin-top: 1rem; line-height: 1.45; }
+
+.login-brand, .login-brand h1, .login-brand .brand-name { color: #fff; }
