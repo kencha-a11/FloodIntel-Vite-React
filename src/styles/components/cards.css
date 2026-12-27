@@ -23,8 +23,8 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-sm);
-  padding: 1.35rem 1.5rem;
-  margin-bottom: 1.25rem;
+  padding: 20px;
+  margin-bottom: 0;
   transition: border-color 0.15s ease, box-shadow 0.2s ease;
 }
 .card:hover, .section:hover, .archive-panel:hover, .fr-card:hover {
@@ -81,7 +81,7 @@
   margin-bottom: 1.5rem;
 }
 .fr-card {
-  padding: 1.1rem 1.25rem;
+  padding: 20px;
   margin-bottom: 0;
 }
 .stat-value {
@@ -103,3 +103,185 @@
 .report-type-card p { margin: 0; font-size: 0.82rem; }
 .report-type-count { font-size: 0.74rem; color: var(--muted); }
 .report-type-card .primary-button { margin-top: auto; align-self: flex-start; }
+
+
+
+
+/* ============================================================
+   FIELD REPORTER DASHBOARD — layout and spacing
+   ============================================================ */
+
+.field-reporter-dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  min-width: 0;
+}
+
+.field-reporter-dashboard > .stats {
+  width: 100%;
+  margin: 0;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.field-reporter-dashboard > .section {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 22px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.field-reporter-dashboard .archive-heading {
+  align-items: center;
+  margin-bottom: 18px;
+  gap: 16px;
+}
+
+.field-reporter-dashboard .archive-heading h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.4;
+}
+
+.field-reporter-dashboard .archive-heading p {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+/* Urgent actions */
+.field-reporter-dashboard .urgent-reports-section {
+  border-color: var(--danger-soft, #fecaca);
+}
+
+.urgent-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--danger-soft, #fee2e2);
+  color: var(--danger, #b91c1c);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.urgent-reports-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.urgent-report-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--danger, #dc2626);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--surface-2, #f8fafc);
+}
+
+.urgent-report-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 7px;
+  min-width: 0;
+}
+
+.urgent-report-info strong {
+  font-size: 0.9rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.urgent-report-info > span:not(.status-pill) {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.urgent-report-item .secondary-button {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 8px 14px;
+}
+
+/* Recent submissions */
+.field-reporter-dashboard .archive-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.field-reporter-dashboard .archive-table {
+  min-width: 760px;
+}
+
+.field-reporter-dashboard .archive-table th,
+.field-reporter-dashboard .archive-table td {
+  padding: 13px 14px;
+  line-height: 1.45;
+}
+
+.field-reporter-dashboard .archive-table td {
+  white-space: normal;
+}
+
+.field-reporter-dashboard .archive-table td:first-child,
+.field-reporter-dashboard .archive-table td:nth-child(3),
+.field-reporter-dashboard .archive-table td:nth-child(5),
+.field-reporter-dashboard .archive-table td:last-child {
+  white-space: nowrap;
+}
+
+@media (max-width: 1000px) {
+  .field-reporter-dashboard > .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .field-reporter-dashboard {
+    gap: 18px;
+  }
+
+  .field-reporter-dashboard > .section {
+    padding: 17px;
+  }
+
+  .field-reporter-dashboard > .stats {
+    gap: 10px;
+  }
+
+  .field-reporter-dashboard .archive-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .urgent-report-item {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .urgent-report-item .secondary-button {
+    width: 100%;
+  }
+
+  .urgent-count {
+    align-self: flex-start;
+  }
+}

@@ -10,6 +10,9 @@
   white-space: nowrap;
 }
 .status-pill.submitted, .status-pill.pending { background: var(--warning-soft); color: var(--warning); }
-.status-pill.under_review { background: rgba(99, 102, 241, 0.18); color: #4338ca; }
+.status-pill.under_review, .status-pill.awaiting_review { background: rgba(99, 102, 241, 0.18); color: #4338ca; }
 .status-pill.accepted, .status-pill.approved { background: var(--success-soft); color: var(--success); }
-.status-pill.needs_revision, .status-pill.rejected { background: var(--danger-soft); color: var(--danger); }
+.status-pill.needs_revision, .status-pill.needs_correction, .status-pill.rejected { background: var(--danger-soft); color: var(--danger); }
+
+.status-pill.in_sitrep { background: var(--success-soft); color: var(--success); }
+

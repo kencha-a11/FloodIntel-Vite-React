@@ -75,6 +75,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       /* sign out locally even if the API is unavailable */
     } finally {
       clear();
+      window.history.replaceState(null, '', '/');
     }
   }, [token, clear]);
 

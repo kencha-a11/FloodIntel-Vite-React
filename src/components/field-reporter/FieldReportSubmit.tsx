@@ -7,8 +7,21 @@ import {
   newClientUuid,
   submitFieldReport,
 } from '../../lib/api';
+import { useAuth } from '../../lib/auth';
 import type { ReportField, ReportType } from '../../types/fieldReport';
 
+const BUILT_IN_REPORT_TYPES = [
+  { slug: 'flood-situation-report', name: 'Flood Situation Report', description: 'Report flood conditions, affected areas, water depth, accessibility, and immediate evacuation concerns.' },
+  { slug: 'water-level-monitoring', name: 'Pampanga River Monitoring Report', description: 'Monitor Pampanga River water levels, alert levels, water conditions, and river observations.' },
+  { slug: 'lifelines-status', name: 'Lifelines Status Report', description: 'Report interruptions and restoration status of power, water supply, and communications services.' },
+  { slug: 'evacuation-rescue', name: 'Evacuation and Rescue Report', description: 'Report evacuation operations, evacuation center population, rescue requirements, and accessibility.' },
+  { slug: 'affected-population', name: 'Affected Population Report', description: 'Record affected families, individuals, and vulnerable population groups.' },
+  { slug: 'casualties-missing-persons', name: 'Casualties and Missing Persons Report', description: 'Record deceased, injured, and missing persons resulting from an incident.' },
+  { slug: 'damaged-houses-assessment', name: 'Damaged Houses Assessment Report', description: 'Record partially and totally damaged residential houses.' },
+  { slug: 'damage-loss-assessment', name: 'Damage and Loss Assessment Report', description: 'Record estimated damage costs and losses affecting infrastructure, agriculture, facilities, and properties.' },
+  { slug: 'other-incidents-response', name: 'Other Incidents and Response Activities Report', description: 'Record other monitored incidents, response operations, actions taken, and outcomes.' },
+  { slug: 'assistance-provided', name: 'Assistance Provided Report', description: 'Record assistance extended by agencies, including assistance type, quantity, beneficiaries, and estimated value.' },
+];
 const HELP_TEXT: Record<string, string> = {
   situation_description:
     'Please provide at least 10 characters describing the actual situation. Maximum 2,000 characters.',
@@ -30,6 +43,7 @@ function FieldInput({
   hasError?: boolean;
 }) {
   if (field.input_type === 'checkbox') {
+
     return (
       <>
         <input type="hidden" value="0" />
@@ -50,6 +64,7 @@ function FieldInput({
       : typeof field.options === 'string'
         ? JSON.parse(field.options || '[]')
         : [];
+
     return (
       <select
         value={value}
@@ -67,6 +82,7 @@ function FieldInput({
     );
   }
   if (field.input_type === 'textarea') {
+
     return (
       <textarea
         value={value}
@@ -92,6 +108,7 @@ function FieldInput({
               : field.input_type === 'tel'
                 ? 'tel'
                 : 'text';
+
   return (
     <input
       type={type}
@@ -105,6 +122,14 @@ function FieldInput({
   );
 }
 
+
+function currentLocalDateTime(): string {
+  const d = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+
 export default function FieldReportSubmit({
   token,
   initialReportTypeId,
@@ -112,13 +137,14 @@ export default function FieldReportSubmit({
   token: string;
   initialReportTypeId?: number;
 }) {
-  const [types, setTypes] = useState<ReportType[]>([]);
+  const { user } = useAuth();
+  const [types, setTypes] = useState<ReportType[]>(BUILT_IN_REPORT_TYPES.map((t, i) => ({ ...t, id: -(i + 1), is_active: true, fields: [] })));
   const [typeId, setTypeId] = useState<number | ''>('');
   useEffect(() => {
     if (initialReportTypeId) setTypeId(initialReportTypeId);
   }, [initialReportTypeId]);
   const [fields, setFields] = useState<ReportField[]>([]);
-  const [locations, setLocations] = useState<{ id: number; barangay: string }[]>([]);
+  const [, setLocations] = useState<{ id: number; barangay: string }[]>([]);
   const [values, setValues] = useState<Record<string, string>>({});
   const [base, setBase] = useState({
     barangay: '',
@@ -143,7 +169,9 @@ export default function FieldReportSubmit({
 
   useEffect(() => {
     getReportTypes(token)
-      .then(setTypes)
+      .then((data) => {
+        if (Array.isArray(data) && data.length) setTypes(data);
+      })
       .catch((e) => setErr((e as Error).message));
   }, [token]);
 
@@ -153,20 +181,114 @@ export default function FieldReportSubmit({
       setLocations([]);
       return;
     }
-    getReportType(Number(typeId), token)
+    const numId = Number(typeId);
+    if (numId <= 0) {
+      // Built-in placeholder: render immediately with local fields, no backend wait
+      const local = types.find((t) => t.id === numId);
+      setFields(local?.fields ?? []);
+      setLocations([]);
+      setValues({});
+      return;
+    }
+    getReportType(numId, token)
       .then((r) => {
         setFields(r.reportType.fields ?? []);
         setLocations(r.locations);
         setValues({});
       })
       .catch((e) => setErr((e as Error).message));
-  }, [typeId, token]);
+  }, [typeId, token, types]);
 
   const selectedType = useMemo(() => types.find((t) => t.id === Number(typeId)), [types, typeId]);
 
-  const locate = () => {
-    if (!navigator.geolocation) return setErr('Geolocation not supported.');
-    setLocationStatus('Capturing GPS location…');
+  // Track only user-entered data; ignore auto-seeded observed_at, GPS coords, and prefilled barangay
+  const isDirty =
+    Object.entries(base).some(([k, v]) => {
+      if (k === 'observed_at' || k === 'latitude' || k === 'longitude' || k === 'gps_accuracy_m') return false;
+      const val = String(v ?? '').trim();
+      if (!val) return false;
+      // Ignore prefilled barangay if it matches the user's assigned barangay
+      if (k === 'barangay' && val === (user?.barangay ?? '')) return false;
+      return true;
+    }) ||
+    Object.values(values).some((v) => String(v ?? '').trim() !== '') ||
+    photos.length > 0;
+
+  useEffect(() => {
+    const visible = Boolean(selectedType) || isDirty;
+    window.dispatchEvent(new CustomEvent('fi:back-available', { detail: { visible } }));
+    const onBack = () => {
+      if (isDirty) {
+        const ok = window.confirm(
+          'You have unsaved report data. Leave this page and discard your progress?'
+        );
+        if (!ok) return;
+      }
+      if (selectedType) {
+        setTypeId('');
+      } else {
+        window.history.back();
+      }
+    };
+    window.addEventListener('fi:back', onBack);
+
+    return () => {
+      window.removeEventListener('fi:back', onBack);
+      window.dispatchEvent(new CustomEvent('fi:back-available', { detail: { visible: false } }));
+    };
+  }, [selectedType, isDirty]);
+
+  useEffect(() => {
+    if (!isDirty) return;
+
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+
+    const onClickCapture = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      const link = target?.closest('a[href]') as HTMLAnchorElement | null;
+      if (!link) return;
+      const href = link.getAttribute('href') || '';
+      if (!href || href.startsWith('#')) return;
+      // Skip if same page or external target
+      if (link.target === '_blank') return;
+      const ok = window.confirm(
+        'You have unsaved report data. Leave this page and discard your progress?'
+      );
+      if (!ok) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+
+    window.addEventListener('beforeunload', onBeforeUnload);
+    document.addEventListener('click', onClickCapture, true);
+
+
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      document.removeEventListener('click', onClickCapture, true);
+    };
+  }, [isDirty]);
+  useEffect(() => {
+    const base = 'New Report';
+    const sub = selectedType ? selectedType.name : '';
+    window.dispatchEvent(new CustomEvent('fi:page-heading', { detail: { base, sub } }));
+
+    return () => {
+      window.dispatchEvent(new CustomEvent('fi:page-heading', { detail: { base: 'New Report', sub: '' } }));
+    };
+  }, [selectedType]);
+
+  const locate = (opts?: { auto?: boolean }) => {
+    const silent = opts?.auto === true;
+    if (!navigator.geolocation) {
+      if (!silent) setErr('Geolocation not supported.');
+      return;
+    }
+    setLocationStatus(silent ? 'Auto-detecting GPS location…' : 'Capturing GPS location…');
     navigator.geolocation.getCurrentPosition(
       async (p) => {
         const lat = p.coords.latitude.toFixed(6);
@@ -180,7 +302,7 @@ export default function FieldReportSubmit({
         setLocationStatus(`GPS captured (±${Math.round(p.coords.accuracy)} m)`);
         try {
           const geo = await apiRequest<{ address?: string; barangay?: string }>(
-            `/locations/reverse?lat=${lat}&lng=${lng}`,
+`/locations/reverse?lat=${lat}&lon=${lng}`,
             {},
             token,
           );
@@ -192,7 +314,7 @@ export default function FieldReportSubmit({
       },
       (e) => {
         setLocationStatus('');
-        setErr(e.message);
+        if (!silent) setErr(e.message);
       },
       { enableHighAccuracy: true, timeout: 15000 },
     );
@@ -230,6 +352,24 @@ export default function FieldReportSubmit({
         token,
       );
       setMsg(`Submitted — report #${res.reportId}`);
+      // resetAfterSubmit
+      setBase({
+        barangay: '',
+        location_name: '',
+        location_description: '',
+        general_area: '',
+        remarks: '',
+        observed_at: '',
+        latitude: '',
+        longitude: '',
+        gps_accuracy_m: '',
+      });
+      setValues({});
+      setPhotos([]);
+      setPhotoPreview([]);
+      setTypeId('');
+      setDetectedAddress(null);
+      setLocationStatus('');
     } catch (e: unknown) {
       setErr((e as Error).message ?? 'Submission failed');
       setFieldErrors(
@@ -245,31 +385,77 @@ export default function FieldReportSubmit({
     }
   };
 
+  
+  useEffect(() => {
+    setBase((b) => (b.observed_at ? b : { ...b, observed_at: currentLocalDateTime() }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+
   const errFor = (key: string) => fieldErrors[`field_values.${key}`] ?? [];
 
-  return (
+  useEffect(() => {
+    const userBarangay = user?.barangay ?? null;
+    if (userBarangay) {
+      setBase((b) => (b.barangay ? b : { ...b, barangay: userBarangay }));
+    }
+  }, [user?.barangay]);
+useEffect(() => {
+    if (!selectedType) return;
+    if (base.latitude || base.longitude) return;
+    const tryAuto = () => {
+      if (base.latitude || base.longitude) return;
+      if (!navigator.geolocation) return;
+      if (typeof navigator.onLine === 'boolean' && !navigator.onLine) return;
+      locate({ auto: true });
+    };
+    tryAuto();
+    window.addEventListener('online', tryAuto);
+    return () => window.removeEventListener('online', tryAuto);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedType?.id]);
+
+return (
     <form onSubmit={onSubmit} className="field-report-form">
-      <h2>Submit Field Report</h2>
       <ErrorBanner message={err} />
       {msg && <div className="success-message">{msg}</div>}
 
-      <div className="form-group">
-        <label>
-          Report Type <span className="required">*</span>
-        </label>
-        <select
-          value={typeId}
-          onChange={(e) => setTypeId(e.target.value ? Number(e.target.value) : '')}
-          required
-        >
-          <option value="">-- Select Report Type --</option>
-          {types.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
-      </div>
+
+        {!selectedType && (
+          !types.length ? (
+            <div className="fr-card" style={{ textAlign: 'center' }}>
+              <h3>No active report types</h3>
+              <p className="fr-muted">
+                No active report types are currently available. Please contact the administrator.
+              </p>
+            </div>
+          ) : (
+            <div className="report-type-grid">
+              {types.map((t) => (
+                <div
+                  key={t.id}
+                  className={`fr-card report-type-card${Number(typeId) === t.id ? ' selected' : ''}`}
+                >
+                  <h3>{t.name}</h3>
+                  <p className="fr-muted">
+                    {t.description ?? 'Submit a field report for this category.'}
+                  </p>
+                  <p className="fr-muted report-type-count">
+                    {t.fields?.length ?? 0} report fields
+                  </p>
+                  <button
+                    type="button"
+                    className="primary-button"
+                    onClick={() => setTypeId(t.id)}
+                  >
+                    Create Report
+                  </button>
+                </div>
+              ))}
+            </div>
+          )
+        )}
+      
 
       {selectedType && (
         <>
@@ -308,11 +494,18 @@ export default function FieldReportSubmit({
                 required
               >
                 <option value="">-- Select Barangay --</option>
-                {locations.map((l) => (
-                  <option key={l.id} value={l.barangay}>
-                    {l.barangay}
-                  </option>
-                ))}
+                  <option value="Balucuc">Balucuc</option>
+                  <option value="Calantipe">Calantipe</option>
+                  <option value="Cansinala">Cansinala</option>
+                  <option value="Capalangan">Capalangan</option>
+                  <option value="Colgante">Colgante</option>
+                  <option value="Paligui">Paligui</option>
+                  <option value="Sampaloc">Sampaloc</option>
+                  <option value="San Juan">San Juan</option>
+                  <option value="San Vicente">San Vicente</option>
+                  <option value="Sucad">Sucad</option>
+                  <option value="Sulipan">Sulipan</option>
+                  <option value="Tabuyuc">Tabuyuc</option>
               </select>
               <small className="help-text">
                 Select the barangay where the incident or monitoring activity occurred.
@@ -354,7 +547,7 @@ export default function FieldReportSubmit({
               </label>
               <input
                 type="datetime-local"
-                value={base.observed_at}
+                value={base.observed_at || currentLocalDateTime()}
                 onChange={(e) => setBase({ ...base, observed_at: e.target.value })}
                 required
               />
@@ -369,6 +562,7 @@ export default function FieldReportSubmit({
             <h3>Report Details</h3>
             {fields.map((f) => {
               const fErr = errFor(f.field_key);
+
               return (
                 <div className="form-group" key={f.field_key}>
                   {f.input_type !== 'checkbox' && (
@@ -434,7 +628,7 @@ export default function FieldReportSubmit({
                 ? `GPS accuracy: ±${base.gps_accuracy_m} m`
                 : 'GPS accuracy will appear here after capturing your location.'}
             </p>
-            <button type="button" className="secondary-button" onClick={locate}>
+            <button type="button" className="secondary-button" onClick={() => locate()}>
               Capture My GPS Location
             </button>
             <p className="location-status">{locationStatus}</p>
@@ -492,3 +686,13 @@ export default function FieldReportSubmit({
     </form>
   );
 }
+
+
+
+
+
+
+
+
+
+

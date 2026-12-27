@@ -11,6 +11,12 @@ const HELP_TEXT: Record<string, string> = {
     'Record persons requiring rescue. Do not classify them as injured or deceased unless confirmed.',
 };
 
+function toLocalInput(value?: string | null) {
+  if (!value) return '';
+  const date = new Date(value);
+  const offset = date.getTimezoneOffset() * 60000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+}
 export default function FieldReportEdit({
   token,
   reportId,
@@ -52,7 +58,7 @@ export default function FieldReportEdit({
           location_description: r.location_description ?? '',
           general_area: r.general_area ?? '',
           remarks: r.remarks ?? '',
-          observed_at: r.observed_at?.slice(0, 16) ?? '',
+          observed_at: toLocalInput(r.observed_at),
           latitude: r.latitude != null ? String(r.latitude) : '',
           longitude: r.longitude != null ? String(r.longitude) : '',
           gps_accuracy_m: r.gps_accuracy_m != null ? String(r.gps_accuracy_m) : '',
@@ -90,7 +96,7 @@ export default function FieldReportEdit({
       fd.append('client_uuid', report.client_uuid);
       fd.append('report_type_id', String(report.report_type_id));
       fd.append('general_area', base.general_area);
-      fd.append('observed_at', base.observed_at);
+      fd.append('observed_at', new Date(base.observed_at).toISOString());
       if (base.barangay) fd.append('barangay', base.barangay);
       if (base.location_name) fd.append('location_name', base.location_name);
       if (base.location_description) fd.append('location_description', base.location_description);
@@ -102,10 +108,12 @@ export default function FieldReportEdit({
         if (v !== '') fd.append(`field_values[${k}]`, v);
       });
       photos.forEach((f) => fd.append('photos[]', f));
-      await apiRequest(`/field-reports/${report.id}`, { method: 'PUT', body: fd }, token);
+      fd.append('_method', 'PUT');
+      await apiRequest(`/field-reports/${report.id}`, { method: 'POST', body: fd }, token);
       onSaved();
     } catch (e: unknown) {
       setErr((e as Error).message);
+      window.scrollTo(0, 0);
     } finally {
       setBusy(false);
     }
@@ -295,3 +303,4 @@ export default function FieldReportEdit({
     </form>
   );
 }
+

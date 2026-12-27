@@ -103,7 +103,7 @@ function usePages(user: AuthUser, token: string): Page[] {
   }
 
   const sitreps = 'SitRep';
-  const priority = 'Priority Monitoring';
+  const priority = 'Monitoring';
   return [
     { path: '/dashboard', label: 'Dashboard', icon: <House size={18} />, element: <MdrrmoDashboard token={token} /> },
     { path: '/mdrrmo/map', label: 'Flood Map', icon: <MapIcon size={18} />, element: <FloodMap token={token} /> },
@@ -163,6 +163,7 @@ function SignedIn({ user, token }: { user: AuthUser; token: string }) {
           <Route key={page.path} path={page.path === '/mdrrmo/officers' || page.path === '/bdrrmo/team' ? page.path + '/*' : page.path} element={page.element} />
         ))}
         <Route path="/mdrrmo/reports/:id" element={<ReportView token={token} />} />
+        {user.role === 'field_reporter' && (<Route path="/field-reports/:id" element={<FieldReportDetail token={token} />} />)}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
     </Routes>
@@ -189,3 +190,4 @@ export default function App() {
     </BrowserRouter>
   );
 }
+

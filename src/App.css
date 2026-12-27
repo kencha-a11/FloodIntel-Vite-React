@@ -1,1 +1,112 @@
 /* Application styles are defined in src/index.css */
+
+/* Align report-type cards & bottom Create Report buttons */
+.report-type-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+.report-type-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+}
+
+.report-type-card h3 {
+  margin-top: 0;
+}
+
+.report-type-card .primary-button {
+  margin-top: auto;
+  align-self: flex-start;
+}
+
+.report-type-count {
+  margin-top: auto;
+}
+
+/* Remove top spacing when report-type grid is first child of the form */
+.field-report-form > .report-type-grid:first-child {
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.field-report-form > .report-type-grid:first-child .report-type-card h3 {
+  margin-top: 0;
+}
+
+.field-report-form > .report-type-grid {
+  padding: 0;
+}
+
+/* Field report form UI & spacing */
+.field-report-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.field-report-form > .section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.field-report-form > .section > h3 {
+  margin: 0 0 0.25rem 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.field-report-form .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+}
+
+.field-report-form .form-group > label {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.field-report-form .form-group input,
+.field-report-form .form-group select,
+.field-report-form .form-group textarea {
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  box-sizing: border-box;
+  background: #fff;
+}
+
+.field-report-form .form-group textarea {
+  min-height: 76px;
+  resize: vertical;
+}
+
+.field-report-form .help-text {
+  font-size: 0.78rem;
+  color: #6b7280;
+  margin: 0;
+}
+
+.field-report-form .primary-button {
+  align-self: flex-start;
+  padding: 0.7rem 1.4rem;
+  margin-top: 0.5rem;
+}
+
+#fi-page-heading-title .fi-page-heading-sep {
+  color: #6b7280;
+  margin: 0 0.4rem;
+  font-weight: 400;
+}

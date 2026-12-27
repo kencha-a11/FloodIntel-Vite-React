@@ -1,6 +1,8 @@
+import { useNavigate } from 'react-router-dom';
+import { LoaderCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { apiRequest, getReportTypes, listFieldReports } from '../../lib/api';
-import type { FieldReport, ReportType } from '../../types/fieldReport';
+import { apiRequest, listFieldReports } from '../../lib/api';
+import type { FieldReport } from '../../types/fieldReport';
 
 interface Stats {
   total: number;
@@ -17,79 +19,97 @@ export default function FieldReporterDashboard({
   onOpenModule: (m: string, reportTypeId?: number) => void;
 }) {
   const [stats, setStats] = useState<Stats | null>(null);
-  const [types, setTypes] = useState<ReportType[]>([]);
   const [recent, setRecent] = useState<FieldReport[]>([]);
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [recentLoading, setRecentLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
     apiRequest<Stats>('/field-reports/stats', {}, token)
       .then(setStats)
-      .catch((e) => setErr(e.message));
-    getReportTypes(token)
-      .then(setTypes)
-      .catch((e) => setErr(e.message));
+      .catch((e) => setErr(e.message))
+      .finally(() => setStatsLoading(false));
     listFieldReports(token)
-      .then((r) => setRecent(r.slice(0, 8)))
-      .catch(() => {});
+      .then((r) => setRecent(r))
+      .catch(() => {})
+      .finally(() => setRecentLoading(false));
   }, [token]);
+
+  const urgentStatuses = ['needs_correction', 'rejected', 'returned', 'needs_revision'];
+  const urgentReports = recent.filter((r) =>
+    urgentStatuses.includes((r.bdrrmo_status ?? r.status ?? '').toLowerCase())
+  );
 
   return (
     <div className="field-reporter-dashboard">
       {err && <div className="error-message">{err}</div>}
 
       <section className="stats">
-        <div className="fr-card">
-          <span className="fr-muted">Total Submitted</span>
-          <strong className="stat-value">{stats?.total ?? '—'}</strong>
-        </div>
-        <div className="fr-card">
-          <span className="fr-muted">Awaiting Review</span>
-          <strong className="stat-value">{stats?.awaiting_review ?? '—'}</strong>
-        </div>
-        <div className="fr-card">
-          <span className="fr-muted">Accepted Reports</span>
-          <strong className="stat-value">{stats?.accepted ?? '—'}</strong>
-        </div>
-        <div className="fr-card">
-          <span className="fr-muted">Submitted This Week</span>
-          <strong className="stat-value">{stats?.this_week ?? '—'}</strong>
-        </div>
+        {(
+          [
+            ['Total Submitted', stats?.total],
+            ['Awaiting Review', stats?.awaiting_review],
+            ['Accepted Reports', stats?.accepted],
+            ['Submitted This Week', stats?.this_week],
+          ] as const
+        ).map(([label, value]) => (
+          <div className="fr-card" key={label}>
+            <span className="fr-muted">{label}</span>
+            <strong className="stat-value">
+              {statsLoading ? (
+                <LoaderCircle size={22} className="fi-spin" aria-label="Loading" />
+              ) : (
+                value ?? '—'
+              )}
+            </strong>
+          </div>
+        ))}
       </section>
 
-      <section className="section">
-        <div className="archive-heading">
-          <div>
-            <h2>New Field Report</h2>
-            <p>Select the type of field report you want to submit.</p>
+      {urgentReports.length > 0 && (
+        <section className="section urgent-reports-section">
+          <div className="archive-heading">
+            <div>
+              <h2>Urgent Actions Required</h2>
+              <p>These reports need your attention. Review the feedback and take the necessary action.</p>
+            </div>
+            <span className="urgent-count">{urgentReports.length} requiring attention</span>
           </div>
-        </div>
-        {!types.length ? (
-          <div className="fr-card" style={{ textAlign: 'center' }}>
-            <h3>No active report types</h3>
-            <p className="fr-muted">
-              No active report types are currently available. Please contact the administrator.
-            </p>
+
+          <div className="urgent-reports-list">
+            {urgentReports.map((r) => {
+              const status = (r.bdrrmo_status ?? r.status ?? '').toLowerCase();
+              const statusLabel: Record<string, string> = {
+                needs_correction: 'Needs Correction',
+                rejected: 'Rejected',
+                returned: 'Returned',
+                needs_revision: 'Needs Revision',
+              };
+
+              return (
+                <div className="urgent-report-item" key={r.id}>
+                  <div className="urgent-report-info">
+                    <strong>Report #{r.id} — {r.report_type?.name ?? 'Unknown Report Type'}</strong>
+                    <span>{r.barangay ?? 'Not specified'} · {r.submitted_at ?? 'Date unavailable'}</span>
+                    <span className={`status-pill ${status}`}>{statusLabel[status] ?? status}</span>
+                    {r.bdrrmo_reviews?.[0]?.remarks?.trim() && (
+                      <span className="urgent-report-feedback"><strong>BDRRMO Feedback:</strong> {r.bdrrmo_reviews[0].remarks}</span>
+                    )}
+                  </div>
+                  <button
+                    className="secondary-button"
+                    type="button"
+                    onClick={() => navigate('/field-reports/' + r.id)}
+                  >
+                    View Report
+                  </button>
+                </div>
+              );
+            })}
           </div>
-        ) : (
-          <div className="report-type-grid">
-            {types.map((t) => (
-              <div key={t.id} className="fr-card report-type-card">
-                <h3>{t.name}</h3>
-                <p className="fr-muted">
-                  {t.description ?? 'Submit a field report for this category.'}
-                </p>
-                <p className="fr-muted report-type-count">{t.fields?.length ?? 0} report fields</p>
-                <button
-                  className="primary-button"
-                  onClick={() => onOpenModule('Submit Field Report', t.id)}
-                >
-                  Create Report
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-      </section>
+        </section>
+      )}
 
       <section className="section">
         <div className="archive-heading">
@@ -101,15 +121,7 @@ export default function FieldReporterDashboard({
             View all
           </button>
         </div>
-        {!recent.length ? (
-          <div className="fr-card" style={{ textAlign: 'center' }}>
-            <h3>No reports submitted yet.</h3>
-            <p className="fr-muted">
-              Choose a report type above to submit your first field report.
-            </p>
-          </div>
-        ) : (
-          <div className="archive-table-wrap">
+        <div className="archive-table-wrap">
             <table className="archive-table">
               <thead>
                 <tr>
@@ -122,21 +134,39 @@ export default function FieldReporterDashboard({
                 </tr>
               </thead>
               <tbody>
-                {recent.map((r) => (
+                {recentLoading && (
+                  <tr>
+                    <td colSpan={6} style={{ textAlign: 'center', padding: 40 }}>
+                      <LoaderCircle size={28} className="fi-spin" aria-label="Loading" />
+                    </td>
+                  </tr>
+                )}
+                {!recentLoading && recent.slice(0, 8).map((r) => (
                   <tr key={r.id}>
                     <td>#{r.id}</td>
                     <td>{r.report_type?.name ?? 'Unknown'}</td>
                     <td>{r.barangay ?? 'Not specified'}</td>
                     <td>{r.submitted_at ?? 'Not available'}</td>
                     <td>
-                      <span className={`status-pill ${r.status}`}>{r.status}</span>
+                      <span className={`status-pill ${r.bdrrmo_status ?? r.status ?? 'pending'}`}>
+                        {((status: string) => ({
+                          awaiting_review: 'Awaiting Review',
+                          accepted: 'Accepted',
+                          approved: 'Approved',
+                          needs_correction: 'Needs Correction',
+                          in_sitrep: 'In SitRep',
+                          pending: 'Pending',
+                          verified: 'Verified',
+                          returned: 'Returned',
+                        }[status] ?? status.replaceAll('_', ' ')))(r.bdrrmo_status ?? r.status ?? 'pending')}
+                      </span>
                     </td>
                     <td>
                       <button
                         className="secondary-button"
-                        onClick={() => onOpenModule('My Reports')}
+                        onClick={() => navigate('/field-reports/' + r.id)}
                       >
-                        View Report
+                        View
                       </button>
                     </td>
                   </tr>
@@ -144,8 +174,18 @@ export default function FieldReporterDashboard({
               </tbody>
             </table>
           </div>
-        )}
       </section>
     </div>
   );
 }
+
+
+
+
+
+
+
+
+
+
+

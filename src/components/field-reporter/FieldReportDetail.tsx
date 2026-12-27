@@ -1,35 +1,68 @@
+import '../../styles/report-detail.css';
+import { useNavigate, useParams } from 'react-router-dom';
+import { LoaderCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
 import FieldReportEdit from './FieldReportEdit';
 import { apiRequest, getFieldReport, listFieldReports } from '../../lib/api';
 import type { FieldReport } from '../../types/fieldReport';
 
+function formatDate(value?: string | null) {
+  if (!value) return 'Not provided';
+  return new Date(value).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+}
+const API_ORIGIN = (import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000/api').replace(/\/api\/?$/, '');
+function resolvePhotoUrl(url?: string | null): string {
+  if (!url) return '';
+  if (/^https?:\/\//i.test(url)) return url;
+  return `${API_ORIGIN}${url.startsWith('/') ? '' : '/'}${url}`;
+}
+
 export default function FieldReportDetail({ token }: { token: string }) {
   const [reports, setReports] = useState<FieldReport[]>([]);
   const [selected, setSelected] = useState<FieldReport | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
+  const { id } = useParams();
+  const navigate = useNavigate();
 
   useEffect(() => {
+    setSelected(null);
+    setEditing(false);
+    setErr(null);
+    if (!id) return;
+    let cancelled = false;
+    getFieldReport(Number(id), token)
+      .then((report) => { if (!cancelled) setSelected(report); })
+      .catch((e) => { if (!cancelled) setErr((e as Error).message); });
+    return () => { cancelled = true; };
+  }, [id, token]);
+
+  useEffect(() => {
+    const back = () => navigate('/field-reports');
+    window.addEventListener('fi:back', back);
+    return () => window.removeEventListener('fi:back', back);
+  }, [navigate]);
+
+
+  useEffect(() => {
+    setLoading(true);
+    setErr(null);
+
     listFieldReports(token)
       .then(setReports)
-      .catch((e) => setErr((e as Error).message));
+      .catch((e) => setErr((e as Error).message))
+      .finally(() => setLoading(false));
   }, [token]);
 
-  const open = async (id: number) => {
-    setErr(null);
-    try {
-      setSelected(await getFieldReport(id, token));
-    } catch (e: unknown) {
-      setErr((e as Error).message);
-    }
-  };
+  const open = (reportId: number) => navigate('/field-reports/' + reportId);
 
   const canEditOrDelete =
     selected && !['accepted', 'approved', 'in_sitrep'].includes(selected.bdrrmo_status ?? '');
 
-  const onEdit = () => setEditing(true);
+  const onEdit = () => { setEditing(true); window.scrollTo(0, 0); };
   const onSaved = async () => {
     setEditing(false);
     setSelected(await getFieldReport(selected!.id, token));
@@ -40,7 +73,7 @@ export default function FieldReportDetail({ token }: { token: string }) {
     setBusy(true);
     try {
       await apiRequest(`/field-reports/${selected.id}`, { method: 'DELETE' }, token);
-      setSelected(null);
+      navigate('/field-reports');
       listFieldReports(token).then(setReports);
     } catch (e: unknown) {
       setErr((e as Error).message);
@@ -50,7 +83,7 @@ export default function FieldReportDetail({ token }: { token: string }) {
   };
 
   return (
-    <div className="field-report-list">
+      <div className="fr-card">
       {editing && selected && (
         <div style={{ marginBottom: 18 }}>
           <FieldReportEdit
@@ -61,9 +94,15 @@ export default function FieldReportDetail({ token }: { token: string }) {
           />
         </div>
       )}
-      <h2>My Reports</h2>
       <ErrorBanner message={err} />
-      {!reports.length && !err && <p className="muted">No reports yet.</p>}
+      {!id && (<>
+      {!loading && !reports.length && !err ? (
+        <div style={{ padding: '32px 20px', textAlign: 'center' }}>
+          <h3>No reports submitted yet</h3>
+          <p className="muted">Your submitted field reports will appear here.</p>
+        </div>
+      ) : (
+        <div className="archive-table-wrap">
 
       <table className="archive-table">
         <thead>
@@ -77,39 +116,80 @@ export default function FieldReportDetail({ token }: { token: string }) {
           </tr>
         </thead>
         <tbody>
-          {reports.map((r) => (
+          {loading && (
+            <tr>
+              <td colSpan={6} style={{ textAlign: 'center', padding: 40 }}>
+                <LoaderCircle size={28} className="fi-spin" aria-label="Loading reports" />
+              </td>
+            </tr>
+          )}
+          {!loading && reports.map((r) => (
             <tr key={r.id}>
               <td>#{r.id}</td>
               <td>{r.report_type?.name ?? 'Unknown'}</td>
               <td>{r.barangay ?? 'Not specified'}</td>
-              <td>{r.submitted_at ?? '—'}</td>
+              <td>{formatDate(r.submitted_at)}</td>
               <td>
-                <span className={`status-pill ${r.status}`}>{r.status}</span>
+                <span className={`status-pill ${r.bdrrmo_status ?? r.status ?? 'pending'}`}>
+                  {((status: string) => ({
+                    awaiting_review: 'Awaiting Review',
+                    accepted: 'Accepted',
+                    approved: 'Approved',
+                    needs_correction: 'Needs Correction',
+                    in_sitrep: 'In SitRep',
+                    pending: 'Pending',
+                    verified: 'Verified',
+                    returned: 'Returned',
+                  }[status] ?? status.replaceAll('_', ' ')))(r.bdrrmo_status ?? r.status ?? 'pending')}
+                </span>
               </td>
               <td>
                 <button className="secondary-button" onClick={() => open(r.id)}>
-                  View Report
+                  View
                 </button>
               </td>
             </tr>
           ))}
         </tbody>
-      </table>
+        </table>
+        </div>
+      )}
 
-      {selected && (
+</>)}
+      {id && !selected && !err && (
+        <div style={{ textAlign: 'center', padding: 40 }}>
+          <LoaderCircle size={28} className="fi-spin" aria-label="Loading report" />
+        </div>
+      )}
+
+      {selected && !editing && (
         <div className="report-detail">
           <div className="archive-heading">
             <div>
               <h3>Field Report Details</h3>
               <p>{selected.report_type?.name ?? 'Unknown'}</p>
             </div>
-            <button className="secondary-button" onClick={() => setSelected(null)}>
+            <button className="secondary-button" onClick={() => navigate('/field-reports')}>
               Close
             </button>
           </div>
 
           <p>
-            Status: <span className={`status-pill ${selected.status}`}>{selected.status}</span>
+            Status:{' '}
+            <span className={`status-pill ${selected.bdrrmo_status ?? selected.status ?? 'pending'}`}>
+              {((status: string) => ({
+                awaiting_review: 'Awaiting Review',
+                accepted: 'Accepted',
+                approved: 'Approved',
+                needs_correction: 'Needs Correction',
+                in_sitrep: 'In SitRep',
+                pending: 'Pending',
+                verified: 'Verified',
+                returned: 'Returned',
+                rejected: 'Rejected',
+                needs_revision: 'Needs Revision',
+              }[status] ?? status.replaceAll('_', ' ')))(selected.bdrrmo_status ?? selected.status ?? 'pending')}
+            </span>
           </p>
 
           {/* General Information */}
@@ -138,11 +218,11 @@ export default function FieldReportDetail({ token }: { token: string }) {
               </div>
               <div>
                 <span>Observation Date and Time</span>
-                <strong>{selected.observed_at ?? 'Not provided'}</strong>
+                <strong>{formatDate(selected.observed_at)}</strong>
               </div>
               <div>
                 <span>Submitted At</span>
-                <strong>{selected.submitted_at ?? 'Not provided'}</strong>
+                <strong>{formatDate(selected.submitted_at)}</strong>
               </div>
             </div>
           </div>
@@ -208,7 +288,7 @@ export default function FieldReportDetail({ token }: { token: string }) {
                   <img
                     key={p.id}
                     className="photo-preview"
-                    src={p.photo_url ?? ''}
+                    src={resolvePhotoUrl(p.photo_url)}
                     alt="Field report evidence"
                     loading="lazy"
                   />
@@ -241,5 +321,19 @@ export default function FieldReportDetail({ token }: { token: string }) {
         </div>
       )}
     </div>
-  );
+);
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+

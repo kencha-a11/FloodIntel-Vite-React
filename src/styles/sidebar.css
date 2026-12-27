@@ -501,7 +501,7 @@
   width: 100%;
   min-width: 0;
   flex: 1;
-  padding: 24px 26px 32px;
+  padding: 16px;
 }
 
 .fi-content > .page-content {
@@ -584,7 +584,7 @@
   }
 
   .fi-header { padding: 11px 17px; }
-  .fi-content { padding: 20px 17px 28px; }
+  .fi-content { padding: 16px; }
 .fi-content-full { padding: 0; }
   .fi-footer { padding: 12px 17px; }
   .fi-icon-rail { display: none; }
@@ -600,7 +600,7 @@
   .fi-header-user { padding-left: 0; border-left: 0; }
   .fi-header-user .fi-user-details { display: none; }
   .fi-header-user .fi-user-avatar { width: 32px; height: 32px; }
-  .fi-content { padding: 16px 12px 24px; }
+  .fi-content { padding: 16px; }
 .fi-content-full { padding: 0; }
   .fi-footer { flex-direction: column; gap: 3px; text-align: center; }
 }
@@ -698,7 +698,6 @@
   border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow);
 }
 
-
 /* mobile close arrow */
 @media (max-width: 960px) {
   .fi-sidebar .fi-panel-collapse { display: grid !important; place-items: center; flex-shrink: 0; }
@@ -709,3 +708,123 @@
 
 /* sticky header */
 .fi-header { position: sticky; top: 0; z-index: 30; background: var(--surface); }
+
+/* Keep hover/click expand snappy but smooth */
+.fi-sidebar.fi-sidebar-collapsed:hover,
+.fi-sidebar.fi-sidebar-collapsed.fi-sidebar-hover-expand,
+.fi-sidebar.fi-sidebar-collapsed.fi-sidebar-expanded {
+  transition:
+    width 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    min-width 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    max-width 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.25s ease;
+}
+
+/* Ensure the expand/collapse button is always clickable */
+.fi-sidebar .fi-rail-collapse,
+.fi-sidebar .fi-panel-collapse {
+  display: inline-flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+/* When hover-expanded, the rail stays visible alongside or replaces the panel depending on layout */
+.fi-sidebar.fi-sidebar-collapsed:hover .fi-sidebar-panel,
+.fi-sidebar.fi-sidebar-collapsed.fi-sidebar-hover-expand .fi-sidebar-panel {
+  display: flex !important;
+}
+
+/* Ensure only one sidebar mode renders at a time */
+.fi-sidebar .fi-sidebar-panel,
+.fi-sidebar .fi-icon-rail {
+  box-sizing: border-box;
+}
+
+/* Expanded mode: show panel, hide icon rail */
+.fi-sidebar:not(.fi-sidebar-collapsed) .fi-icon-rail {
+  display: none !important;
+}
+.fi-sidebar:not(.fi-sidebar-collapsed) .fi-sidebar-panel {
+  display: flex !important;
+}
+
+/* Collapsed mode: show icon rail, hide panel */
+.fi-sidebar.fi-sidebar-collapsed .fi-sidebar-panel {
+  display: none !important;
+}
+.fi-sidebar.fi-sidebar-collapsed .fi-icon-rail {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* Collapse / expand button visibility */
+.fi-sidebar:not(.fi-sidebar-collapsed) .fi-rail-collapse {
+  display: none !important;
+}
+.fi-sidebar.fi-sidebar-collapsed .fi-panel-collapse {
+  display: none !important;
+}
+
+/* no panel peek on hover */
+@media (min-width: 961px) {
+  .fi-sidebar.fi-sidebar-collapsed:hover .fi-sidebar-panel { display: none !important; }
+}
+
+/* pin button icons */
+.fi-icon-desktop, .fi-icon-mobile { display: grid; place-items: center; }
+.fi-icon-mobile { display: none; }
+@media (max-width: 960px) {
+  .fi-icon-desktop { display: none; }
+  .fi-icon-mobile { display: grid; }
+}
+
+/* Hover-only slide animation for rail profile avatar (no click action) */
+.fi-user-avatar.fi-rail-profile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.25s ease,
+    background-color 0.25s ease;
+  will-change: transform;
+}
+
+.fi-user-avatar.fi-rail-profile:hover {
+  transform: translateX(6px) scale(1.06);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+}
+
+/* Align account trigger content to the right / space-between */
+.fi-account-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: right;
+}
+
+.fi-account-trigger .fi-user-details {
+  text-align: right;
+  margin-left: auto;
+}
+
+.fi-account-trigger .fi-account-chevron {
+  margin-left: 0.25rem;
+  flex-shrink: 0;
+}
+
+/* account name alignment */
+.fi-sidebar .fi-account-trigger { justify-content: flex-start; gap: 10px; }
+.fi-sidebar .fi-account-trigger .fi-user-details {
+  display: flex; flex-direction: column; align-items: flex-start;
+  flex: 1; min-width: 0; margin: 0; text-align: left;
+}
+.fi-sidebar .fi-account-trigger .fi-account-chevron { margin-left: auto; }
+
+/* no lines in collapsed rail */
+.fi-sidebar .fi-rail-divider { background: transparent; }
+.fi-sidebar .fi-rail-link.is-active { box-shadow: none; }

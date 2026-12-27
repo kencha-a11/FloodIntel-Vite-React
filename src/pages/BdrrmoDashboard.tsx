@@ -47,7 +47,7 @@ function StatusBadge({ status }: { status: string | null }) {
 
 function ReportRow({ report }: { report: Report }) {
   const submitted = report.submitted_at ? new Date(report.submitted_at) : null;
-  return (
+return (
     <tr>
       <td>
         <div className="fi-bdrrmo-report-name">#{report.id}</div>
@@ -110,7 +110,7 @@ export default function BdrrmoDashboard({ token }: { token: string }) {
       .catch((err: Error) => {
         if (!cancelled) setError(err.message);
       });
-    return () => {
+return () => {
       cancelled = true;
     };
   }, [token]);
@@ -125,8 +125,7 @@ export default function BdrrmoDashboard({ token }: { token: string }) {
     ['Accepted', s.accepted, 'Reports accepted by BDRRMO'],
     ['Needs Correction', s.needs_correction, 'Reports requiring revision'],
   ] as const;
-
-  return (
+return (
     <div className="fi-bdrrmo-dashboard">
       <section className="fi-bdrrmo-overview">
         <div>
@@ -236,3 +235,4 @@ export default function BdrrmoDashboard({ token }: { token: string }) {
     </div>
   );
 }
+
