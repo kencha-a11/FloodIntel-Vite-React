@@ -1,3 +1,4 @@
+import { LoaderCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { apiRequest, getReportTypes, getReportType } from '../../lib/api';
 import type { FieldReport, ReportField, ReportType } from '../../types/fieldReport';
@@ -119,7 +120,7 @@ export default function FieldReportEdit({
     }
   };
 
-  if (!report) return <div className="archive-loading">Loading report…</div>;
+  if (!report) return <div className="archive-loading"><LoaderCircle size={20} className="fi-spin" aria-label="Loading" /></div>;
 
   return (
     <form className="field-report-form" onSubmit={save}>

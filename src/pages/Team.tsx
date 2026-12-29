@@ -1,3 +1,5 @@
+import { LoaderCircle } from 'lucide-react';
+import '../styles/team.css';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { apiRequest } from '../lib/api';
@@ -78,13 +80,12 @@ function TeamIndex({ token }: { token: string }) {
     <div>
       {message && <div className="fi-alert fi-alert-success">{message}</div>}
       {error && <div className="fi-alert fi-alert-danger" role="alert">{error}</div>}
-      <p className="fi-muted">Manage field reporters assigned to {data?.barangay}.</p>
 
       <div className="fi-stats-grid">
         {stats.map(([label, value]) => (
           <div key={label} className="fi-stat-card">
             <span className="fi-stat-label">{label}</span>
-            <strong className="fi-stat-value">{value ?? '-'}</strong>
+            <strong className="fi-stat-value">{data || error ? value ?? '-' : <LoaderCircle size={22} className="fi-spin" aria-label="Loading" />}</strong>
           </div>
         ))}
       </div>
@@ -131,6 +132,13 @@ function TeamIndex({ token }: { token: string }) {
               </tr>
             </thead>
             <tbody>
+              {!data && !error && (
+                <tr>
+                  <td colSpan={6} style={{ textAlign: 'center', padding: 40 }}>
+                    <LoaderCircle size={28} className="fi-spin" aria-label="Loading field reporters" />
+                  </td>
+                </tr>
+              )}
               {members?.data.map((m) => (
                 <tr key={m.id}>
                   <td>{m.name}</td>

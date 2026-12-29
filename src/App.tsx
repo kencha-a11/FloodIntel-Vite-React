@@ -1,3 +1,5 @@
+import { LoaderCircle } from 'lucide-react';
+import './styles/sitrep-split.css';
 import { CircleUser, ClipboardList, FilePlus, FileText, House, Inbox, Map as MapIcon, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import {
@@ -92,10 +94,17 @@ function usePages(user: AuthUser, token: string): Page[] {
         element: <BdrrmoReportsInbox token={token} />,
       },
       {
+        path: '/bdrrmo/sitreps/generate',
+        label: 'Generate SitRep',
+        group: 'SitRep',
+        icon: <ClipboardList size={18} />,
+        element: <div key="generate" className="sitrep-generate"><BarangaySitrep token={token} /></div>,
+      },
+      {
         path: '/bdrrmo/sitreps',
         label: 'Barangay SitReps',
-        icon: <ClipboardList size={18} />,
-        element: <BarangaySitrep token={token} />,
+        group: 'SitRep',
+        element: <div key="list" className="sitrep-list"><BarangaySitrep token={token} /></div>,
       },
       { path: '/bdrrmo/team', label: 'Team', icon: <Users size={18} />, element: <Team token={token} /> },
       profile,
@@ -147,7 +156,6 @@ function usePages(user: AuthUser, token: string): Page[] {
       path: '/mdrrmo/officers',
       label: 'BDRRMO Officers',
       icon: <Users size={18} />,
-      section: 'ADMINISTRATION',
       element: <Officers token={token} />,
     },
     profile,
@@ -160,7 +168,7 @@ function SignedIn({ user, token }: { user: AuthUser; token: string }) {
     <Routes>
       <Route element={<AppLayout user={user} nav={pages} />}>
         {pages.map((page) => (
-          <Route key={page.path} path={page.path === '/mdrrmo/officers' || page.path === '/bdrrmo/team' ? page.path + '/*' : page.path} element={page.element} />
+          <Route key={page.path} path={page.path === '/mdrrmo/officers' || page.path === '/bdrrmo/team' || page.path === '/bdrrmo/inbox' || page.path === '/bdrrmo/sitreps' ? page.path + '/*' : page.path} element={page.element} />
         ))}
         <Route path="/mdrrmo/reports/:id" element={<ReportView token={token} />} />
         {user.role === 'field_reporter' && (<Route path="/field-reports/:id" element={<FieldReportDetail token={token} />} />)}
@@ -176,8 +184,7 @@ export default function App() {
   if (loading) {
     return (
       <main className="loading-screen">
-        <div className="loader" />
-        Checking session...
+        <LoaderCircle size={20} className="fi-spin" aria-label="Loading" />
       </main>
     );
   }

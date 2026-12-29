@@ -1,3 +1,4 @@
+import { LoaderCircle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { apiRequest } from '../lib/api';
 
@@ -289,7 +290,7 @@ export default function SitrepReview({ token }: Props) {
           </div>
 
           {loading ? (
-            <div className="generator-empty">Loading barangay SitReps...</div>
+            <div className="generator-empty"><LoaderCircle size={20} className="fi-spin" aria-label="Loading" /></div>
           ) : records.length === 0 ? (
             <div className="generator-empty">
               <strong>No submissions found.</strong>
@@ -353,7 +354,7 @@ export default function SitrepReview({ token }: Props) {
 
         <section className="review-detail">
           {detailLoading ? (
-            <div className="generator-empty">Loading submission details...</div>
+            <div className="generator-empty"><LoaderCircle size={20} className="fi-spin" aria-label="Loading" /></div>
           ) : !selected ? (
             <div className="review-detail-empty">
               <strong>Select a barangay SitRep</strong>

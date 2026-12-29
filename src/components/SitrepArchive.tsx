@@ -1,3 +1,4 @@
+import { LoaderCircle } from 'lucide-react';
 import PdfViewer from './PdfViewer';
 import { useEffect, useState } from 'react';
 import { API_URL, apiRequest } from '../lib/api';
@@ -168,7 +169,7 @@ export default function SitrepArchive({ token }: Props) {
     }
   }
 
-  if (loading) return <div className="archive-panel">Loading municipal SitReps...</div>;
+  if (loading) return <div className="archive-panel"><LoaderCircle size={20} className="fi-spin" aria-label="Loading" /></div>;
 
   return (
     <div className="archive-panel">
@@ -187,7 +188,7 @@ export default function SitrepArchive({ token }: Props) {
           {error}
         </div>
       )}
-      {busy && <p className="archive-loading">Loading requested data...</p>}
+      {busy && <p className="archive-loading"><LoaderCircle size={20} className="fi-spin" aria-label="Loading" /></p>}
 
       <div className="archive-table-wrap">
         <table className="archive-table">
@@ -219,7 +220,7 @@ export default function SitrepArchive({ token }: Props) {
                 <td>
                   <div className="archive-actions">
                     <button onClick={() => void openDetail(record)}>Details</button>
-                    <button disabled={busy} onClick={() => void openPdf(record)}>{busy ? 'Loading, please wait...' : 'View PDF'}</button>
+                    <button disabled={busy} onClick={() => void openPdf(record)}>{busy ? <LoaderCircle size={20} className="fi-spin" aria-label="Loading" /> : 'View PDF'}</button>
                     <button onClick={() => void exportFile(record, 'pdf/download')}>PDF</button>
                     <button onClick={() => void exportFile(record, 'doc')}>DOC</button>
                   </div>

@@ -1,0 +1,14 @@
+.profile-page { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.profile-page > .fr-card { box-sizing: border-box; margin: 0 !important; padding: 24px;
+  background: var(--surface, #fff); border: 1px solid var(--border, #e2e8f0);
+  border-left: 4px solid #2563eb; border-radius: 14px; }
+.profile-page > :not(.fr-card) { grid-column: 1 / -1; }
+.profile-page h3 { margin: 0 0 20px; font-size: 18px; }
+@media (max-width: 900px) { .profile-page { grid-template-columns: minmax(0, 1fr); } }
+.profile-page form { display: flex; flex-direction: column; gap: 16px; }
+.profile-page .form-group { display: flex; flex-direction: column; gap: 6px; margin: 0; }
+.profile-page label { font-size: 13px; font-weight: 600; }
+.profile-page input { box-sizing: border-box; width: 100%; padding: 10px 12px; font: inherit;
+  border: 1px solid var(--border, #cbd5e1); border-radius: 8px; }
+.profile-page input:focus { border-color: #2563eb; outline: 2px solid rgba(37, 99, 235, 0.25); }
+.profile-page button[type="submit"] { align-self: flex-end; width: auto; }

@@ -1,3 +1,4 @@
+import { LoaderCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { apiRequest } from '../lib/api';
@@ -48,7 +49,7 @@ export default function FloodMap({ token }: { token: string }) {
   if (error) return <div className="error-message" role="alert">{error}</div>;
   return (
     <>
-      {!data && <p>Loading map...</p>}
+      {!data && <p><LoaderCircle size={20} className="fi-spin" aria-label="Loading" /></p>}
       <div ref={host} style={{ display: 'contents' }} />
     </>
   );

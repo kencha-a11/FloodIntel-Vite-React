@@ -1,3 +1,5 @@
+import { inGroup } from '../../lib/reportStatus';
+import '../../styles/reporter-dashboard.css';
 import { useNavigate } from 'react-router-dom';
 import { LoaderCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -32,7 +34,7 @@ export default function FieldReporterDashboard({
       .finally(() => setStatsLoading(false));
     listFieldReports(token)
       .then((r) => setRecent(r))
-      .catch(() => {})
+      .catch((e) => setErr(e.message))
       .finally(() => setRecentLoading(false));
   }, [token]);
 
@@ -45,26 +47,32 @@ export default function FieldReporterDashboard({
     <div className="field-reporter-dashboard">
       {err && <div className="error-message">{err}</div>}
 
-      <section className="stats">
-        {(
-          [
-            ['Total Submitted', stats?.total],
-            ['Awaiting Review', stats?.awaiting_review],
-            ['Accepted Reports', stats?.accepted],
-            ['Submitted This Week', stats?.this_week],
-          ] as const
-        ).map(([label, value]) => (
-          <div className="fr-card" key={label}>
+      <section className="reporter-overview">
+        <div>
+          <h2>My Report Summary</h2>
+          <p>Track the status of the field reports you've submitted.</p>
+        </div>
+
+        <section className="stats">
+        {([
+          ['Total Submitted', ''],
+          ['Awaiting Review', 'awaiting'],
+          ['Accepted Reports', 'accepted'],
+        ] as const).map(([label, key]) => (
+          <div role="button" tabIndex={0} className="fr-card" key={label}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } }}
+            onClick={() => navigate('/field-reports', { state: { status: key } })}>
             <span className="fr-muted">{label}</span>
             <strong className="stat-value">
-              {statsLoading ? (
-                <LoaderCircle size={22} className="fi-spin" aria-label="Loading" />
-              ) : (
-                value ?? '—'
-              )}
+              {recentLoading ? <LoaderCircle size={22} className="fi-spin" aria-label="Loading" /> : recent.filter((r) => inGroup(r, key)).length}
             </strong>
           </div>
         ))}
+        <div className="fr-card">
+          <span className="fr-muted">Submitted This Week</span>
+          <strong className="stat-value">{statsLoading ? <LoaderCircle size={22} className="fi-spin" aria-label="Loading" /> : stats?.this_week ?? '—'}</strong>
+        </div>
+      </section>
       </section>
 
       {urgentReports.length > 0 && (

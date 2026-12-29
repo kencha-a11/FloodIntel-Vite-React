@@ -1,0 +1,129 @@
+.fi-content .fi-bdrrmo-dashboard { display: flex; flex-direction: column; gap: 24px; }
+.fi-bdrrmo-dashboard > * { margin: 0; }
+.fi-bdrrmo-dashboard h2 { margin: 0 0 4px; font-size: 18px; }
+.fi-bdrrmo-dashboard p { margin: 0; color: var(--muted, #64748b); }
+
+.fi-bdrrmo-dashboard .fi-bdrrmo-overview,
+.fi-bdrrmo-dashboard .fi-card,
+.fi-bdrrmo-dashboard .fi-bdrrmo-stat-card {
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+.fi-bdrrmo-dashboard .fi-bdrrmo-overview {
+  display: flex; flex-wrap: wrap; gap: 20px; padding: 24px;
+  justify-content: space-between; align-items: center;
+  border-left: 4px solid #2563eb;
+}
+.fi-bdrrmo-dashboard .fi-bdrrmo-location {
+  display: inline-flex; gap: 6px; margin-top: 12px; padding: 6px 12px;
+  border-radius: 999px; background: rgba(37, 99, 235, 0.1);
+}
+.fi-bdrrmo-dashboard .fi-bdrrmo-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.fi-bdrrmo-dashboard a.fi-btn {
+  display: inline-flex; align-items: center; padding: 9px 16px;
+  border: 1px solid #2563eb; border-radius: 8px;
+  background: #2563eb; color: #fff;
+  font-size: 13px; font-weight: 600; text-decoration: none; white-space: nowrap;
+}
+.fi-bdrrmo-dashboard a.fi-btn.fi-btn-secondary { background: transparent; color: #2563eb; }
+
+.fi-bdrrmo-dashboard .fi-page-heading { display: block; margin: 0 0 12px; padding: 0; }
+.fi-bdrrmo-dashboard .fi-bdrrmo-stat-grid {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px;
+}
+.fi-bdrrmo-dashboard .fi-bdrrmo-stat-card { margin: 0; padding: 20px; }
+.fi-bdrrmo-dashboard .fi-bdrrmo-stat-card h3 {
+  margin: 0; font-size: 13px; font-weight: 600; color: var(--muted, #64748b);
+}
+.fi-bdrrmo-dashboard .fi-stat-number {
+  margin: 8px 0 4px; font-size: 30px; font-weight: 700; line-height: 1.1;
+}
+.fi-bdrrmo-dashboard .fi-stat-description { font-size: 12px; }
+
+.fi-bdrrmo-dashboard .fi-card { margin: 0; padding: 20px; min-width: 0; }
+.fi-bdrrmo-dashboard .fi-card-header {
+  display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 16px; padding: 0;
+  justify-content: space-between; align-items: center; border: 0;
+}
+.fi-bdrrmo-dashboard .fi-table-wrapper { overflow-x: auto; }
+.fi-bdrrmo-dashboard .fi-table { width: 100%; min-width: 760px; border-collapse: collapse; }
+.fi-bdrrmo-dashboard .fi-table th,
+.fi-bdrrmo-dashboard .fi-table td {
+  padding: 12px; text-align: left; vertical-align: middle;
+  border-bottom: 1px solid var(--border, #e2e8f0);
+}
+.fi-bdrrmo-dashboard .fi-table th {
+  font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--muted, #64748b);
+}
+.fi-bdrrmo-dashboard .fi-table td { font-size: 13px; }
+.fi-bdrrmo-dashboard .fi-table tbody tr:hover { background: rgba(37, 99, 235, 0.04); }
+.fi-bdrrmo-dashboard .fi-table td:nth-child(2) { max-width: 320px; overflow-wrap: anywhere; }
+.fi-bdrrmo-dashboard .fi-bdrrmo-report-name { font-weight: 600; }
+.fi-bdrrmo-dashboard .fi-bdrrmo-report-meta { font-size: 12px; color: var(--muted, #64748b); }
+.fi-bdrrmo-dashboard .fi-badge { display: inline-block; white-space: nowrap; }
+
+.fi-bdrrmo-dashboard .fi-bdrrmo-sitrep-summary {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 20px;
+}
+.fi-bdrrmo-dashboard .fi-bdrrmo-sitrep-summary .fi-stat-number { margin: 0; }
+
+@media (max-width: 1100px) {
+  .fi-bdrrmo-dashboard .fi-bdrrmo-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .fi-content .fi-bdrrmo-dashboard { gap: 16px; }
+  .fi-bdrrmo-dashboard .fi-bdrrmo-overview,
+  .fi-bdrrmo-dashboard .fi-card { padding: 16px; }
+  .fi-bdrrmo-dashboard .fi-bdrrmo-stat-card { padding: 14px; }
+}
+/* report summary card */
+.fi-bdrrmo-dashboard > section:has(> .fi-bdrrmo-stat-grid) {
+  padding: 24px; background: var(--surface, #fff);
+  border: 1px solid var(--border, #e2e8f0); border-left: 4px solid #2563eb;
+  border-radius: 14px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+.fi-bdrrmo-dashboard > section:has(> .fi-bdrrmo-stat-grid) .fi-page-heading { margin: 0 0 16px; }
+.fi-bdrrmo-dashboard .fi-bdrrmo-stat-grid .fi-bdrrmo-stat-card {
+  background: var(--surface-2, #f8fafc); box-shadow: none; border-radius: 10px;
+}
+@media (max-width: 600px) { .fi-bdrrmo-dashboard > section:has(> .fi-bdrrmo-stat-grid) { padding: 16px; } }
+
+.fi-bdrrmo-dashboard a.fi-bdrrmo-stat-card { display: block; color: inherit; text-decoration: none; }
+.fi-bdrrmo-dashboard a.fi-bdrrmo-stat-card:hover { border-color: #2563eb; }
+.stat-dot { display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; }
+.dot-all { background: #2563eb; }
+.dot-awaiting_review { background: #f59e0b; }
+.dot-accepted { background: #16a34a; }
+.dot-needs_correction { background: #dc2626; }
+
+/* sitrep card */
+.fi-card:has(.fi-bdrrmo-sitrep-summary) {
+  padding: 24px; background: var(--surface, #fff);
+  border: 1px solid var(--border, #e2e8f0); border-left: 4px solid #2563eb;
+  border-radius: 14px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+.fi-card:has(.fi-bdrrmo-sitrep-summary) .fi-card-header {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+  gap: 16px; margin: 0 0 16px; padding: 0; border: 0;
+}
+.fi-card:has(.fi-bdrrmo-sitrep-summary) h2 { margin: 0 0 4px; font-size: 18px; }
+.fi-card:has(.fi-bdrrmo-sitrep-summary) p { margin: 0; }
+.fi-bdrrmo-sitrep-summary {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 20px;
+  margin: 0; padding: 16px 20px;
+  background: var(--surface-2, #f8fafc);
+  border: 1px solid var(--border, #e2e8f0); border-radius: 10px;
+}
+.fi-bdrrmo-sitrep-summary .fi-stat-number { font-size: 30px; line-height: 1.1; }
+.fi-bdrrmo-sitrep-summary .fi-stat-label { font-size: 13px; font-weight: 600; }
+.fi-bdrrmo-sitrep-description {
+  flex: 1; min-width: 200px; padding-left: 20px;
+  border-left: 1px solid var(--border, #e2e8f0); color: var(--muted, #64748b);
+}
+@media (max-width: 600px) {
+  .fi-card:has(.fi-bdrrmo-sitrep-summary) { padding: 16px; }
+  .fi-bdrrmo-sitrep-description { padding-left: 0; border-left: 0; }
+}

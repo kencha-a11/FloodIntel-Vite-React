@@ -1,3 +1,8 @@
+import { LoaderCircle } from 'lucide-react';
+import { useEffect } from 'react';
+import { useMatch, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { RefreshCw } from 'lucide-react';
 import { STATUS_LABEL } from '../../types/sitrep';
 import type { BdrrmoSitrep } from '../../types/sitrep';
 
@@ -22,17 +27,38 @@ export function BarangaySitrepArchive({
   onSelect,
   onClose,
 }: Props) {
+  const navigate = useNavigate();
+  const id = Number(useMatch('/bdrrmo/sitreps/:id')?.params.id) || null;
+  useEffect(() => {
+    if (id) onSelect(id);
+    else onClose();
+  }, [id]);
+  useEffect(() => {
+    const back = () => navigate('/bdrrmo/sitreps');
+    window.addEventListener('fi:back', back);
+    return () => window.removeEventListener('fi:back', back);
+  }, [navigate]);
+  const [spinning, setSpinning] = useState(false);
+  const refresh = async () => {
+    setSpinning(true);
+    try {
+      await Promise.all([onRefresh(), new Promise((done) => setTimeout(done, 800))]);
+    } finally {
+      setSpinning(false);
+    }
+  };
   return (
     <>
-      <div className="archive-panel">
+      {!id && <div className="archive-panel">
         <div className="archive-heading">
           <div>
             <h2>Submitted Barangay SitReps</h2>
-            <p>{sitrepsTotal} total</p>
+            
           </div>
-          <button className="archive-refresh" onClick={onRefresh}>
-            Refresh
-          </button>
+          <div className="refresh-group">
+<button className="archive-refresh" onClick={refresh} disabled={spinning} aria-label="Refresh" title="Refresh"><RefreshCw className={spinning ? 'fi-spin' : ''} size={16} aria-hidden="true" /></button>
+<p>{sitrepsTotal} total</p>
+</div>
         </div>
         <div className="archive-table-wrap">
           <table className="archive-table">
@@ -61,7 +87,7 @@ export function BarangaySitrepArchive({
                   </td>
                   <td>{s.submitted_at ?? '—'}</td>
                   <td>
-                    <button className="archive-refresh" onClick={() => onSelect(s.id)}>
+                    <button className="archive-refresh" onClick={() => navigate('/bdrrmo/sitreps/' + s.id)}>
                       View
                     </button>
                   </td>
@@ -96,9 +122,11 @@ export function BarangaySitrepArchive({
             </button>
           </div>
         )}
-      </div>
+      </div>}
 
-      {selected && (
+      {id && selected?.id !== id && <div className="archive-panel"><LoaderCircle size={20} className="fi-spin" aria-label="Loading" /></div>}
+
+      {id && selected?.id === id && (
         <div className="archive-detail">
           <div className="archive-heading">
             <div>
@@ -107,7 +135,7 @@ export function BarangaySitrepArchive({
               </h3>
               <p>Status: {STATUS_LABEL[selected.status] ?? selected.status}</p>
             </div>
-            <button className="archive-refresh" onClick={onClose}>
+            <button className="archive-refresh" onClick={() => navigate('/bdrrmo/sitreps')}>
               Close
             </button>
           </div>

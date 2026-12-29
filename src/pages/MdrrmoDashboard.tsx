@@ -1,3 +1,5 @@
+import { LoaderCircle } from 'lucide-react';
+import '../styles/mdrrmo-dashboard.css';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { apiRequest } from '../lib/api';
@@ -122,7 +124,7 @@ export default function MdrrmoDashboard({ token }: { token: string }) {
   }, [token]);
 
   if (error) return <div className="error-message" role="alert">{error}</div>;
-  if (!data) return <p>Loading dashboard...</p>;
+  if (!data) return <p><LoaderCircle size={20} className="fi-spin" aria-label="Loading" /></p>;
 
   const s = data.statistics;
   const stats = [
@@ -139,7 +141,8 @@ export default function MdrrmoDashboard({ token }: { token: string }) {
 
   return (
     <div className="fi-dashboard fi-simple-dashboard">
-      <div className="fi-simple-heading">
+      <section className="mdrrmo-overview">
+        <div className="fi-simple-heading">
         <div>
           <h2>Municipal Overview</h2>
           <p>Monitor field reports, flood conditions, and response needs.</p>
@@ -158,6 +161,7 @@ export default function MdrrmoDashboard({ token }: { token: string }) {
             <strong>{value}</strong>
           </div>
         ))}
+      </section>
       </section>
 
       <Section title="Report Review Status" note="Overview of BDRRMO validation.">

@@ -1,3 +1,4 @@
+import { LoaderCircle } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { apiRequest } from '../lib/api';
@@ -244,7 +245,7 @@ function OfficerForm({ token }: { token: string }) {
   const { officer, error: loadError } = useOfficer(token, id);
 
   if (loadError) return <Alert text={loadError} />;
-  if (id && !officer) return <p>Loading officer...</p>;
+  if (id && !officer) return <p><LoaderCircle size={20} className="fi-spin" aria-label="Loading" /></p>;
 
   return (
     <OfficerFormContent
@@ -402,7 +403,7 @@ function OfficerDetails({ token }: { token: string }) {
   const { officer, error } = useOfficer(token, id);
 
   if (error) return <Alert text={error} />;
-  if (!officer) return <p>Loading officer...</p>;
+  if (!officer) return <p><LoaderCircle size={20} className="fi-spin" aria-label="Loading" /></p>;
 
   const details = [
     ['Full Name', officer.name],

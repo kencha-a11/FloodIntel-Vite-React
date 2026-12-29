@@ -1,3 +1,4 @@
+import { LoaderCircle } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { apiRequest } from '../lib/api';
@@ -83,7 +84,7 @@ export default function ReportView({ token }: { token: string }) {
   }, [token, id]);
 
   if (error) return <div className="error-message" role="alert">{error}</div>;
-  if (!report) return <p>Loading report...</p>;
+  if (!report) return <p><LoaderCircle size={20} className="fi-spin" aria-label="Loading" /></p>;
 
   const hasGps = report.latitude !== null && report.longitude !== null;
 

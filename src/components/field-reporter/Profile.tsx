@@ -1,3 +1,4 @@
+import '../../styles/profile-page.css';
 import { useState } from 'react';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
 import { apiRequest } from '../../lib/api';

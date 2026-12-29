@@ -833,3 +833,23 @@
 .fi-layout .fi-main { flex: 1 1 0%; min-width: 0; width: 100%; max-width: none; }
 .fi-layout .fi-content { width: 100%; max-width: none; margin: 0; box-sizing: border-box; }
 .fi-layout .fi-content > * { max-width: none; }
+
+/* header clock row */
+.fi-header .fi-header-right { display: flex; align-items: center; gap: 12px; }
+.fi-header .fi-header-datetime {
+  display: inline-flex; flex-direction: row; align-items: center;
+  gap: 8px; white-space: nowrap; line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.fi-header .fi-header-datetime svg { order: 1; flex-shrink: 0; }
+.fi-header .fi-header-time { order: 2; font-weight: 600; }
+.fi-header .fi-header-date {
+  order: 3; color: var(--muted, #64748b);
+  padding-left: 8px; border-left: 1px solid var(--border, #e2e8f0);
+}
+@media (max-width: 600px) {
+  .fi-header .fi-header-date { display: none; }
+}
+
+/* same sidebar color */
+.fi-sidebar .fi-icon-rail { background: var(--surface); }

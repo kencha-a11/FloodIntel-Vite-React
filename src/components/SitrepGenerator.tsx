@@ -1,3 +1,4 @@
+import { LoaderCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../lib/api';
 
@@ -200,7 +201,7 @@ export default function SitrepGenerator({ token, onOpenArchive }: Props) {
         </div>
 
         {loading ? (
-          <p className="generator-empty">Loading approved barangay SitReps...</p>
+          <p className="generator-empty"><LoaderCircle size={20} className="fi-spin" aria-label="Loading" /></p>
         ) : available.length === 0 ? (
           <div className="generator-empty">
             <strong>No approved barangay SitReps available.</strong>

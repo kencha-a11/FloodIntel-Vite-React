@@ -1,3 +1,5 @@
+import { LoaderCircle } from 'lucide-react';
+import '../styles/bdrrmo-dashboard.css';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiRequest } from '../lib/api';
@@ -33,13 +35,13 @@ const tones: Record<string, string> = {
   approved: 'green',
   needs_correction: 'yellow',
   needs_revision: 'yellow',
-  rejected: 'red',
+  rejected: 'red', in_sitrep: 'blue',
 };
 
 function StatusBadge({ status }: { status: string | null }) {
   const key = (status ?? '').trim().toLowerCase();
   const words = key.replace(/_/g, ' ');
-  const label = key
+  const label = key === 'in_sitrep' ? 'In SitRep' : key
     ? words.replace(/\b(review|correction|revision)\b|^./g, (m) => m[0].toUpperCase() + m.slice(1))
     : 'Unknown';
   return <span className={'fi-badge fi-badge-' + (tones[key] ?? 'gray')}>{label}</span>;
@@ -116,14 +118,14 @@ return () => {
   }, [token]);
 
   if (error) return <div className="error-message" role="alert">{error}</div>;
-  if (!data) return <p>Loading dashboard...</p>;
+  const spin = <LoaderCircle size={22} className="fi-spin" aria-label="Loading" />;
 
-  const s = data.stats;
+  const s = data?.stats;
   const cards = [
-    ['Total Reports', s.total_inbox, 'All incoming field reports'],
-    ['Awaiting Review', s.awaiting_review, 'Reports requiring review'],
-    ['Accepted', s.accepted, 'Reports accepted by BDRRMO'],
-    ['Needs Correction', s.needs_correction, 'Reports requiring revision'],
+    ['Total Reports', s?.total_inbox, 'All incoming field reports'],
+    ['Awaiting Review', s?.awaiting_review, 'Reports requiring review'],
+    ['Accepted', s?.accepted, 'Reports accepted by BDRRMO'],
+    ['Needs Correction', s?.needs_correction, 'Reports requiring revision'],
   ] as const;
 return (
     <div className="fi-bdrrmo-dashboard">
@@ -136,78 +138,17 @@ return (
           </p>
           <div className="fi-bdrrmo-location">
             <span className="fi-muted">Assigned Barangay:</span>{' '}
-            <strong>{data.barangay || 'Not Assigned'}</strong>
+            <strong>{data ? data.barangay || 'Not Assigned' : spin}</strong>
           </div>
         </div>
         <div className="fi-bdrrmo-actions">
           <Link to="/bdrrmo/inbox" className="fi-btn">
             Report Inbox
           </Link>
-          <Link to="/profile" className="fi-btn fi-btn-secondary">
-            Profile
+          <Link to="/bdrrmo/team" className="fi-btn fi-btn-secondary">
+            Team
           </Link>
         </div>
-      </section>
-
-      <section>
-        <div className="fi-page-heading">
-          <div className="fi-page-heading-content">
-            <h2>Report Summary</h2>
-            <p>Field report activity in your assigned barangay.</p>
-          </div>
-        </div>
-        <div className="fi-bdrrmo-stat-grid">
-          {cards.map(([label, value, note]) => (
-            <div key={label} className="fi-stat-card fi-bdrrmo-stat-card">
-              <h3>{label}</h3>
-              <div className="fi-stat-number">{value}</div>
-              <p className="fi-stat-description">{note}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="fi-card">
-        <div className="fi-card-header">
-          <div>
-            <h2>Recent Field Reports</h2>
-            <p className="fi-muted">
-              Latest reports from your barangay, with reports awaiting review prioritized.
-            </p>
-          </div>
-          <Link to="/bdrrmo/inbox" className="fi-btn fi-btn-secondary">
-            View All Reports
-          </Link>
-        </div>
-        {data.recent_reports.length ? (
-          <div className="fi-table-wrapper">
-            <table className="fi-table">
-              <thead>
-                <tr>
-                  <th>Report</th>
-                  <th>Location</th>
-                  <th>Reporter</th>
-                  <th>Water Level</th>
-                  <th>Status</th>
-                  <th>Submitted</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.recent_reports.map((r) => (
-                  <ReportRow key={r.id} report={r} />
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="fi-empty-state">
-            <h3>No Field Reports Yet</h3>
-            <p>No field reports are currently available for {data.barangay || 'your barangay'}.</p>
-            <Link to="/bdrrmo/inbox" className="fi-btn fi-btn-secondary">
-              Open Report Inbox
-            </Link>
-          </div>
-        )}
       </section>
 
       <section className="fi-card">
@@ -224,7 +165,7 @@ return (
         </div>
         <div className="fi-bdrrmo-sitrep-summary">
           <div>
-            <div className="fi-stat-number">{s.sitreps_sent}</div>
+            <div className="fi-stat-number">{s ? s.sitreps_sent : spin}</div>
             <div className="fi-stat-label">Submitted SitReps</div>
           </div>
           <div className="fi-bdrrmo-sitrep-description">
@@ -232,6 +173,79 @@ return (
           </div>
         </div>
       </section>
+
+      <section>
+        <div className="fi-page-heading">
+          <div className="fi-page-heading-content">
+            <h2>Report Summary</h2>
+            <p>Field report activity in your assigned barangay.</p>
+          </div>
+        </div>
+        <div className="fi-bdrrmo-stat-grid">
+          {cards.map(([label, value, note], i) => {
+            const status = ['', 'awaiting_review', 'accepted', 'needs_correction'][i];
+            return (
+              <Link key={label} to="/bdrrmo/inbox" state={{ status }}
+                className="fi-stat-card fi-bdrrmo-stat-card">
+                <h3><span className={'stat-dot dot-' + (status || 'all')} />{label}</h3>
+                <div className="fi-stat-number">{data ? value : spin}</div>
+                <p className="fi-stat-description">{note}</p>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="fi-card">
+        <div className="fi-card-header">
+          <div>
+            <h2>Recent Field Reports</h2>
+            <p className="fi-muted">
+              Latest reports from your barangay, with reports awaiting review prioritized.
+            </p>
+          </div>
+          <Link to="/bdrrmo/inbox" className="fi-btn fi-btn-secondary">
+            View All Reports
+          </Link>
+        </div>
+        {!data || data.recent_reports.length ? (
+          <div className="fi-table-wrapper">
+            <table className="fi-table">
+              <thead>
+                <tr>
+                  <th>Report</th>
+                  <th>Location</th>
+                  <th>Reporter</th>
+                  <th>Water Level</th>
+                  <th>Status</th>
+                  <th>Submitted</th>
+                </tr>
+              </thead>
+              <tbody>
+                {!data && (
+                  <tr>
+                    <td colSpan={6} style={{ textAlign: 'center', padding: 40 }}>
+                      {spin}
+                    </td>
+                  </tr>
+                )}
+                {data?.recent_reports.map((r) => (
+                  <ReportRow key={r.id} report={r} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="fi-empty-state">
+            <h3>No Field Reports Yet</h3>
+            <p>No field reports are currently available for {data.barangay || 'your barangay'}.</p>
+            <Link to="/bdrrmo/inbox" className="fi-btn fi-btn-secondary">
+              Open Report Inbox
+            </Link>
+          </div>
+        )}
+      </section>
+
     </div>
   );
 }

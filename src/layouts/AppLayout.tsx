@@ -1,4 +1,4 @@
-import { Bell, Pin, PinOff, ChevronDown, ChevronsLeft, ChevronsRight, ChevronUp, CircleUser, ClipboardList, FileText, Flag, LoaderCircle, LogOut, Search } from 'lucide-react';
+import { Bell, Pin, PinOff, ChevronDown, ChevronsLeft, ChevronsRight, ChevronUp, CircleUser, ClipboardList, FileText, Flag, LoaderCircle, LogOut, Search , Clock} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
@@ -26,8 +26,36 @@ const groupIcons: Record<string, ReactNode> = {
   'Monitoring': <Flag size={18} />,
 };
 
+function formatPhTime(): string {
+  return new Intl.DateTimeFormat('en-PH', {
+    timeZone: 'Asia/Manila',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: true,
+  }).format(new Date());
+}
+
+function formatPhDate(): string {
+  return new Intl.DateTimeFormat('en-PH', {
+    timeZone: 'Asia/Manila',
+    year: 'numeric',
+    month: 'short',
+    day: '2-digit',
+  }).format(new Date());
+}
 export default function AppLayout({ user, nav: allNav }: { user: AuthUser; nav: NavItem[] }) {
   const [pageHeading, setPageHeading] = useState<{ base: string; sub: string }>({ base: 'New Report', sub: '' });
+
+  const [phTime, setPhTime] = useState(() => formatPhTime());
+  const [phDate, setPhDate] = useState(() => formatPhDate());
+  useEffect(() => {
+    const id = setInterval(() => {
+      setPhTime(formatPhTime());
+      setPhDate(formatPhDate());
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
   useEffect(() => {
     const handler = (e: Event) => {
       const detail = (e as CustomEvent<{ base?: string; sub?: string; title?: string }>).detail;
@@ -115,17 +143,32 @@ const [search, setSearch] = useState('');
   } else if (pathname === '/profile') {
     crumbs.push({ label: 'My Profile' });
   } else if (current && current.path !== pathname) {
-    const action = lastPart === 'new' ? 'Add' : lastPart === 'edit' ? 'Edit' : 'Details';
+    const action = lastPart === 'new' ? 'Add' : lastPart === 'edit' ? 'Edit' : current.path === '/bdrrmo/inbox' ? 'Report #' + lastPart : 'Details';
     crumbs.push({ label: current.label, to: current.path }, { label: action });
   } else {
     if (current?.group) crumbs.push({ label: current.group });
     crumbs.push({ label: current?.label ?? 'Dashboard' });
   }
 
+  if (/^\/bdrrmo\/sitreps\/\d+$/.test(pathname)) {
+    crumbs.splice(0, crumbs.length,
+      { label: 'SitRep' },
+      { label: 'Barangay SitReps', to: '/bdrrmo/sitreps' },
+      { label: 'Details' },
+    );
+  }
+
+  if (/^\/bdrrmo\/inbox\/\d+$/.test(pathname)) {
+    crumbs.splice(0, crumbs.length,
+      { label: 'Reports Inbox', to: '/bdrrmo/inbox' },
+      { label: 'Report #' + lastPart },
+    );
+  }
+
   useEffect(() => {
     if (pathname === '/field-reports/create') return;
     const btn = document.getElementById('fi-global-back-button');
-    if (btn) btn.style.display = isReport ? 'inline-flex' : 'none';
+    if (btn) btn.style.display = isReport || /^\/bdrrmo\/(inbox|sitreps)\/\d+$/.test(pathname) ? 'inline-flex' : 'none';
   }, [pathname, isReport]);
   const closeMobile = () => {
     setMobileOpen(false);
@@ -179,8 +222,11 @@ return (
             key={item.group}
             className="fi-nav-group"
             open={groupActive || undefined}
+            onPointerEnter={(e) => { if (!isMobile && e.pointerType === 'mouse') e.currentTarget.open = true; }}
+            onPointerLeave={(e) => { if (!isMobile && e.pointerType === 'mouse') e.currentTarget.open = groupActive; }}
           >
-            <summary title={item.group}>
+            <summary title={item.group}
+              onClick={(e) => { if (!isMobile && e.detail > 0 && window.matchMedia('(hover: hover)').matches) e.preventDefault(); }}>
               <span className="fi-nav-icon">{groupIcons[item.group] ?? <FileText size={18} />}</span>
               <span className="fi-nav-text">{item.group}</span>
               <span className="fi-nav-chevron" />
@@ -190,7 +236,7 @@ return (
                 <NavLink
                   key={child.path}
                   to={child.path}
-                  end
+                  end={child.path !== '/bdrrmo/sitreps' || !/^\/bdrrmo\/sitreps\/\d+$/.test(pathname)}
                   onClick={closeMobile}
                 >
                   {child.label}
@@ -207,7 +253,7 @@ return (
           )}
           <NavLink
             to={item.path}
-            end={item.path !== '/mdrrmo/officers' && item.path !== '/bdrrmo/team' && !(isReport && item.path === '/field-reports')}
+            end={item.path !== '/mdrrmo/officers' && item.path !== '/bdrrmo/team' && item.path !== '/bdrrmo/inbox' && !(isReport && item.path === '/field-reports')}
             onClick={closeMobile}
             title={item.label}
           >
@@ -424,6 +470,11 @@ return (
           </div>
 
           <div className="fi-header-right">
+            <span className="fi-header-datetime" title="Philippine Standard Time">
+              <Clock size={18} strokeWidth={2} className="lucide lucide-clock" aria-hidden="true" />
+              <span className="fi-header-time">{phTime}</span>
+              <span className="fi-header-date">{phDate}</span>
+            </span>
             <details className="fi-notify">
               <summary aria-label="Notifications" title="Notifications">
                 <Bell size={18} aria-hidden="true" />
@@ -448,6 +499,10 @@ return (
     </div>
   );
 }
+
+
+
+
 
 
 

@@ -1,0 +1,9 @@
+.report-filter { display: flex; gap: 10px; overflow-x: auto; margin-bottom: 16px; }
+.report-filter button {
+  flex: 1 0 auto; display: flex; align-items: center; gap: 8px; padding: 12px 14px;
+  font: inherit; font-size: 13px; color: inherit; cursor: pointer; white-space: nowrap;
+  background: var(--surface, #fff); border: 1px solid var(--border, #e2e8f0); border-radius: 10px;
+}
+.report-filter button.active { border-color: #2563eb; background: rgba(37, 99, 235, 0.08); }
+.report-filter i { width: 9px; height: 9px; border-radius: 50%; }
+.report-filter strong { margin-left: auto; }

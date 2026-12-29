@@ -1,5 +1,7 @@
+import '../../styles/report-filter.css';
+import { REPORT_GROUPS, inGroup } from '../../lib/reportStatus';
 import '../../styles/report-detail.css';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { LoaderCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
@@ -27,6 +29,7 @@ export default function FieldReportDetail({ token }: { token: string }) {
   const [editing, setEditing] = useState(false);
   const { id } = useParams();
   const navigate = useNavigate();
+  const [filter, setFilter] = useState<string>(useLocation().state?.status ?? '');
 
   useEffect(() => {
     setSelected(null);
@@ -96,6 +99,15 @@ export default function FieldReportDetail({ token }: { token: string }) {
       )}
       <ErrorBanner message={err} />
       {!id && (<>
+      <div className="report-filter">
+        {REPORT_GROUPS.map((g) => (
+          <button key={g.label} type="button" className={filter === g.key ? 'active' : ''}
+            onClick={() => setFilter(g.key)}>
+            <i style={{ background: g.color }} />{g.label}
+            <strong>{loading ? <LoaderCircle size={20} className="fi-spin" aria-label="Loading" /> : reports.filter((r) => inGroup(r, g.key)).length}</strong>
+          </button>
+        ))}
+      </div>
       {!loading && !reports.length && !err ? (
         <div style={{ padding: '32px 20px', textAlign: 'center' }}>
           <h3>No reports submitted yet</h3>
@@ -123,7 +135,8 @@ export default function FieldReportDetail({ token }: { token: string }) {
               </td>
             </tr>
           )}
-          {!loading && reports.map((r) => (
+          {!loading && !reports.some((r) => inGroup(r, filter)) && (<tr><td colSpan={6}>No reports with this status.</td></tr>)}
+          {!loading && reports.filter((r) => inGroup(r, filter)).map((r) => (
             <tr key={r.id}>
               <td>#{r.id}</td>
               <td>{r.report_type?.name ?? 'Unknown'}</td>
@@ -307,7 +320,7 @@ export default function FieldReportDetail({ token }: { token: string }) {
                   Edit Report
                 </button>
                 <button className="review-return-button" disabled={busy} onClick={onDelete}>
-                  {busy ? '…' : 'Delete Report'}
+                  {busy ? <LoaderCircle size={20} className="fi-spin" aria-label="Loading" /> : 'Delete Report'}
                 </button>
               </div>
             </div>

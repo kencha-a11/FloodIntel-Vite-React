@@ -1,31 +1,17 @@
-import { useCallback, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { useMatch, useNavigate } from 'react-router-dom';
+import { LoaderCircle } from 'lucide-react';
 import { ErrorBanner } from '../../components/ui/ErrorBanner';
-import { apiRequest } from '../../lib/api';
+import { apiRequest, API_URL } from '../../lib/api';
 import { useFetch } from '../../lib/useFetch';
+import '../../styles/reports-inbox.css';
 
-interface ReportField {
-  id: number;
-  field_key: string;
-  label: string;
-  unit: string | null;
-}
-interface ReportValue {
-  report_field_id: number;
-  value: string | number | null;
-  report_field?: ReportField;
-}
-interface ReportPhoto {
-  id: number;
-  disk?: string;
-  file_path?: string;
-  original_filename?: string;
-  is_primary?: boolean;
-}
 interface BdrrmoReport {
   id: number;
-  report_type?: { name: string; slug?: string };
+  report_type?: { name: string };
   barangay: string | null;
-  reporter?: { name: string; email?: string };
+  reporter?: { name: string };
   observed_at: string;
   submitted_at?: string | null;
   status: string;
@@ -34,20 +20,22 @@ interface BdrrmoReport {
   location_name?: string | null;
   location_description?: string | null;
   remarks?: string | null;
-  values?: ReportValue[];
-  photos?: ReportPhoto[];
+  values?: {
+    report_field_id: number;
+    value: string | number | null;
+    report_field?: { label: string; unit: string | null };
+  }[];
+  photos?: { id: number; photo_url?: string | null; original_filename?: string }[];
 }
-interface Paginated<T> {
-  current_page: number;
-  data: T[];
+interface Paginated {
+  data: BdrrmoReport[];
   last_page: number;
   total: number;
-  next_page_url: string | null;
-  prev_page_url: string | null;
 }
-interface DetailResponse {
-  report: BdrrmoReport;
-  bdrrmo_status: string;
+interface Counts {
+  total_inbox: number;
+  awaiting_review: number;
+  accepted: number;
 }
 
 const STATUS_LABEL: Record<string, string> = {
@@ -68,46 +56,78 @@ const STATUS_CLASS: Record<string, string> = {
   accepted: 'approved',
   needs_correction: 'needs_revision',
 };
+
+const label = (s?: string | null) => STATUS_LABEL[s ?? ''] ?? s ?? '—';
 const badge = (s?: string | null) => (
-  <span className={`status-pill ${STATUS_CLASS[s ?? ''] ?? ''}`}>
-    {STATUS_LABEL[s ?? ''] ?? s ?? '—'}
-  </span>
+  <span className={'status-pill ' + (STATUS_CLASS[s ?? ''] ?? '')}>{label(s)}</span>
 );
+const formatDate = (value?: string | null) =>
+  value
+    ? new Date(value).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })
+    : '—';
+const photoUrl = (url: string) =>
+  /^https?:/i.test(url) ? url : API_URL.replace(/\/api$/, '') + url;
+const spinner = <LoaderCircle size={24} className="fi-spin" aria-label="Loading" />;
 
 export default function BdrrmoReportsInbox({ token }: { token: string }) {
+  const navigate = useNavigate();
+  const match = useMatch('/bdrrmo/inbox/:id');
+  const selectedId = match ? Number(match.params.id) || null : null;
   const [page, setPage] = useState(1);
-  const [statusFilter, setStatusFilter] = useState('');
-  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [statusFilter, setStatusFilter] = useState<string>(useLocation().state?.status ?? '');
   const [selected, setSelected] = useState<BdrrmoReport | null>(null);
+  const [counts, setCounts] = useState<Counts | null>(null);
   const [remarks, setRemarks] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const listFetch = useFetch<Paginated<BdrrmoReport>>(
-    () => {
-      const qs = new URLSearchParams();
-      qs.set('page', String(page));
-      if (statusFilter) qs.set('status', statusFilter);
-      return apiRequest<Paginated<BdrrmoReport>>(`/bdrrmo/reports?${qs}`, {}, token);
-    },
-    [token, page, statusFilter],
-  );
+
+  const listFetch = useFetch<Paginated>(() => {
+    const qs = new URLSearchParams({ page: String(page) });
+    if (statusFilter) qs.set('status', statusFilter);
+    return apiRequest<Paginated>('/bdrrmo/reports?' + qs.toString(), {}, token);
+  }, [token, page, statusFilter]);
   const reports = listFetch.data?.data ?? [];
   const lastPage = listFetch.data?.last_page ?? 1;
-  const total = listFetch.data?.total ?? 0;
   const loading = listFetch.loading;
-  const loadList = useCallback(() => listFetch.refetch(), [listFetch]);
 
-  const openReport = (id: number) => {
-    setSelectedId(id);
+  const loadCounts = useCallback(() => {
+    apiRequest<{ stats: Counts }>('/bdrrmo/dashboard', {}, token)
+      .then((r) => setCounts(r.stats))
+      .catch(() => {});
+  }, [token]);
+  useEffect(loadCounts, [loadCounts]);
+
+  const getReport = useCallback(
+    (id: number) =>
+      apiRequest<{ report: BdrrmoReport }>('/bdrrmo/reports/' + id, {}, token),
+    [token],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
     setSelected(null);
+    setRemarks('');
     setErr(null);
     setMsg(null);
-    setRemarks('');
-    apiRequest<DetailResponse>(`/bdrrmo/reports/${id}`, {}, token)
-      .then((res) => setSelected(res.report))
-      .catch((e) => setErr((e as Error).message));
-  };
+    if (!selectedId) return;
+    getReport(selectedId)
+      .then((res) => {
+        if (!cancelled) setSelected(res.report);
+      })
+      .catch((e: Error) => {
+        if (!cancelled) setErr(e.message);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedId, getReport]);
+
+  useEffect(() => {
+    const back = () => navigate('/bdrrmo/inbox');
+    window.addEventListener('fi:back', back);
+    return () => window.removeEventListener('fi:back', back);
+  }, [navigate]);
 
   const review = async (decision: 'accepted' | 'needs_correction') => {
     if (!selectedId) return;
@@ -116,17 +136,14 @@ export default function BdrrmoReportsInbox({ token }: { token: string }) {
     setMsg(null);
     try {
       await apiRequest(
-        `/bdrrmo/reports/${selectedId}/review`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ decision, remarks }),
-        },
+        '/bdrrmo/reports/' + selectedId + '/review',
+        { method: 'POST', body: JSON.stringify({ decision, remarks }) },
         token,
       );
       setMsg(decision === 'accepted' ? 'Report approved.' : 'Report returned for correction.');
-      loadList();
-      openReport(selectedId);
+      listFetch.refetch();
+      loadCounts();
+      setSelected((await getReport(selectedId)).report);
     } catch (e: unknown) {
       setErr((e as Error).message);
     } finally {
@@ -134,260 +151,233 @@ export default function BdrrmoReportsInbox({ token }: { token: string }) {
     }
   };
 
-  const canReview = selected?.bdrrmo_status === 'awaiting_review';
+  const filters = [
+    ['', 'All reports', counts?.total_inbox],
+    ['awaiting_review', 'Awaiting review', counts?.awaiting_review],
+    ['accepted', 'Accepted', counts?.accepted],
+    ['needs_correction', 'Needs correction', counts ? (counts as { needs_correction?: number }).needs_correction ?? '-' : undefined],
+  ] as const;
 
   return (
-    <section className="page-content">
-      <div className="review-workspace">
-        <div className="review-intro">
+    <div className={selectedId ? 'inbox-page has-report' : 'inbox-page'}>
+
+      <ErrorBanner message={err} />
+      {msg && <div className="success-message">{msg}</div>}
+
+      <section className="fi-simple-section inbox-status">
+        <div className="fi-simple-section-heading">
           <div>
-            <span className="card-kicker">BDRRMO WORKSPACE</span>
-            <h2>Reports Inbox</h2>
-            <p>Review field reports submitted from your assigned barangay.</p>
+            <h3>Report Review Status</h3>
+            <p>Select a status to filter the queue.</p>
           </div>
         </div>
-
-        <ErrorBanner message={err} />
-        {msg && <div className="success-message generator-message">{msg}</div>}
-
-        <div className="review-counts">
-          <button
-            className={statusFilter === '' ? 'active' : ''}
-            onClick={() => {
-              setPage(1);
-              setStatusFilter('');
-            }}
-          >
-            <strong>{total}</strong>
-            <span>All reports</span>
-          </button>
-          <button
-            className={statusFilter === 'awaiting_review' ? 'active' : ''}
-            onClick={() => {
-              setPage(1);
-              setStatusFilter('awaiting_review');
-            }}
-          >
-            <strong>—</strong>
-            <span>Awaiting review</span>
-          </button>
-          <button
-            className={statusFilter === 'accepted' ? 'active' : ''}
-            onClick={() => {
-              setPage(1);
-              setStatusFilter('accepted');
-            }}
-          >
-            <strong>—</strong>
-            <span>Accepted</span>
-          </button>
-        </div>
-
-        <div className="review-layout">
-          <div className="review-queue">
-            <div className="review-section-heading">
-              <div>
-                <h3>Queue</h3>
-                <p>
-                  Page {page} of {lastPage}
-                </p>
-              </div>
-              <span className="review-total">{total}</span>
+        <div className="fi-review-summary">
+          {filters.map(([key, text, count]) => (
+            <div key={text} className={statusFilter === key ? 'active' : ''}>
+              <button type="button" onClick={() => { setPage(1); setStatusFilter(key); }}>
+                <span className={'fi-simple-status fi-status-' +
+                  (key === 'awaiting_review' ? 'pending' : key || 'all')} />
+                {text}
+                <strong>{count ?? spinner}</strong>
+              </button>
             </div>
+          ))}
+        </div>
+      </section>
 
-            {loading && <div className="archive-loading">Loading…</div>}
+      <div className="inbox-layout">
+        <div className="inbox-card inbox-queue">
+          <div className="inbox-head">
+            <h3>Queue</h3>
+            <span className="inbox-muted">
+              Page {page} of {lastPage}
+            </span>
+          </div>
+
+          <div className="inbox-list">
+            {loading && <div className="inbox-empty">{spinner}</div>}
             {!loading && !reports.length && (
-              <div className="generator-empty">No reports match this filter.</div>
+              <div className="inbox-empty">No reports match this filter.</div>
             )}
-
-            <div className="review-record-list">
-              {reports.map((r) => (
+            {!loading &&
+              reports.map((r) => (
                 <button
                   key={r.id}
-                  className={`review-record${selectedId === r.id ? ' selected' : ''}`}
-                  onClick={() => openReport(r.id)}
+                  type="button"
+                  className={selectedId === r.id ? 'inbox-item selected' : 'inbox-item'}
+                  onClick={() => navigate('/bdrrmo/inbox/' + r.id)}
                 >
-                  <div className="review-record-top">
-                    <strong>Field Report #{r.id}</strong>
-                    <span className="review-record-barangay">{r.barangay ?? '—'}</span>
-                  </div>
-                  <div className="review-record-meta">
-                    {r.report_type?.name ?? 'Unspecified report type'}
-                  </div>
-                  <div className="review-record-meta">
-                    <span className="review-record-creator">{r.reporter?.name ?? 'Unknown'}</span>
-                    {' · '}
-                    <span className="review-record-date">{r.observed_at}</span>
-                  </div>
-                  <div>{badge(r.bdrrmo_status ?? r.status)}</div>
+                  <span className="inbox-row">
+                    <strong>Report #{r.id}</strong>
+                    {badge(r.bdrrmo_status ?? r.status)}
+                  </span>
+                  <span>{r.report_type?.name ?? 'Unspecified report type'}</span>
+                  <span className="inbox-muted">
+                    {r.reporter?.name ?? 'Unknown'} · {formatDate(r.observed_at)}
+                  </span>
                 </button>
               ))}
-            </div>
-
-            {lastPage > 1 && (
-              <div className="review-pagination">
-                <button
-                  className="secondary-button"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => p - 1)}
-                >
-                  Prev
-                </button>
-                <span>
-                  {page} / {lastPage}
-                </span>
-                <button
-                  className="secondary-button"
-                  disabled={page >= lastPage}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Next
-                </button>
-              </div>
-            )}
           </div>
 
-          <div className="review-detail">
-            {!selectedId && (
-              <div className="review-detail-empty">
+          {lastPage > 1 && (
+            <div className="inbox-row inbox-pages">
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => p - 1)}
+              >
+                Prev
+              </button>
+              <span className="inbox-muted">
+                {page} / {lastPage}
+              </span>
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={page >= lastPage}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Next
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="inbox-card inbox-detail">
+          {!selectedId && (
+            <div className="inbox-empty">
+              <strong>Select a report</strong>
+              <p>Pick a report from the queue to see its details and review it.</p>
+            </div>
+          )}
+          {selectedId && !selected && !err && <div className="inbox-empty">{spinner}</div>}
+          {selected && (
+            <>
+              <div className="inbox-head">
                 <div>
-                  <strong>Select a report</strong>
-                  <p>Pick a field report from the queue to inspect its details and review it.</p>
+                  <h3>Field Report #{selected.id}</h3>
+                  <span className="inbox-muted">
+                    {selected.report_type?.name ?? 'Unspecified report type'}
+                  </span>
                 </div>
+                {badge(selected.bdrrmo_status ?? selected.status)}
               </div>
-            )}
-            {selectedId && !selected && <div className="archive-loading">Loading report…</div>}
-            {selected && (
-              <>
-                <div className="review-detail-heading">
-                  <div>
-                    <h3>Field Report #{selected.id}</h3>
-                    <p>{selected.report_type?.name ?? 'Unspecified report type'}</p>
-                  </div>
-                  {badge(selected.bdrrmo_status ?? selected.status)}
-                </div>
 
-                <div className="detail-grid review-summary-grid">
-                  <div>
-                    <span>Barangay</span>
-                    <strong>{selected.barangay ?? '—'}</strong>
+              <dl className="inbox-grid">
+                {[
+                  ['Barangay', selected.barangay ?? '—'],
+                  ['Reporter', selected.reporter?.name ?? 'Unknown'],
+                  ['Observed', formatDate(selected.observed_at)],
+                  ['Submitted', formatDate(selected.submitted_at)],
+                  ['Status', label(selected.status)],
+                  ['BDRRMO', label(selected.bdrrmo_status)],
+                ].map(([term, value]) => (
+                  <div key={term}>
+                    <dt>{term}</dt>
+                    <dd>{value}</dd>
                   </div>
-                  <div>
-                    <span>Reporter</span>
-                    <strong>{selected.reporter?.name ?? 'Unknown'}</strong>
-                  </div>
-                  <div>
-                    <span>Observed</span>
-                    <strong>{selected.observed_at}</strong>
-                  </div>
-                  <div>
-                    <span>Submitted</span>
-                    <strong>{selected.submitted_at ?? '—'}</strong>
-                  </div>
-                  <div>
-                    <span>Status</span>
-                    <strong>{STATUS_LABEL[selected.status] ?? selected.status}</strong>
-                  </div>
-                  <div>
-                    <span>BDRRMO</span>
-                    <strong>
-                      {STATUS_LABEL[selected.bdrrmo_status ?? ''] ?? selected.bdrrmo_status ?? '—'}
-                    </strong>
-                  </div>
-                </div>
+                ))}
+              </dl>
 
-                {selected.general_area && (
-                  <div className="review-narrative">
-                    <h4>General area</h4>
-                    <p>{selected.general_area}</p>
-                  </div>
-                )}
-                {(selected.location_name || selected.location_description) && (
-                  <div className="review-narrative">
-                    <h4>Location</h4>
-                    <p>{selected.location_name ?? selected.location_description}</p>
-                  </div>
-                )}
-                {selected.remarks && (
-                  <div className="review-narrative">
-                    <h4>Reporter remarks</h4>
-                    <p>{selected.remarks}</p>
-                  </div>
-                )}
-
-                {!!selected.values?.length && (
-                  <div className="review-dynamic-values">
-                    <strong>Reported values</strong>
-                    <dl>
-                      {selected.values.map((v, i) => (
-                        <div key={i}>
-                          <dt>
-                            {v.report_field?.label ?? `Field #${v.report_field_id}`}
-                            {v.report_field?.unit ? ` (${v.report_field.unit})` : ''}
-                          </dt>
-                          <dd>{String(v.value)}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  </div>
-                )}
-
-                {!!selected.photos?.length && (
-                  <div className="review-photo-list">
-                    <strong>Photos</strong>
-                    <div>
-                      {selected.photos.map((p) => (
-                        <span key={p.id}>{p.original_filename ?? p.file_path}</span>
-                      ))}
+              <dl className="inbox-block">
+                {[
+                  ['General area', selected.general_area],
+                  ['Location', selected.location_name ?? selected.location_description],
+                  ['Reporter remarks', selected.remarks],
+                ]
+                  .filter(([, value]) => value)
+                  .map(([term, value]) => (
+                    <div key={term}>
+                      <dt>{term}</dt>
+                      <dd>{value}</dd>
                     </div>
-                  </div>
-                )}
+                  ))}
+              </dl>
 
-                {canReview ? (
-                  <div className="review-decision-panel">
+              {!!selected.values?.length && (
+                <div className="inbox-block">
+                  <h4>Reported values</h4>
+                  <dl className="inbox-grid">
+                    {selected.values.map((v, i) => (
+                      <div key={i}>
+                        <dt>
+                          {v.report_field?.label ?? 'Field #' + v.report_field_id}
+                          {v.report_field?.unit ? ' (' + v.report_field.unit + ')' : ''}
+                        </dt>
+                        <dd>{String(v.value ?? '—')}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
+
+              {!!selected.photos?.length && (
+                <div className="inbox-block">
+                  <h4>Photos</h4>
+                  <div className="inbox-photos">
+                    {selected.photos.map((p) =>
+                      p.photo_url ? (
+                        <a key={p.id} href={photoUrl(p.photo_url)} target="_blank" rel="noreferrer">
+                          <img
+                            src={photoUrl(p.photo_url)}
+                            alt={p.original_filename ?? 'Report photo'}
+                          />
+                        </a>
+                      ) : (
+                        <span key={p.id} className="inbox-muted">
+                          Unavailable: {p.original_filename}
+                        </span>
+                      ),
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="inbox-block">
+                {selected.bdrrmo_status === 'awaiting_review' ? (
+                  <>
                     <h4>Decision</h4>
-                    <label>
-                      Remarks <span>(required when returning for correction)</span>
-                      <textarea
-                        value={remarks}
-                        onChange={(e) => setRemarks(e.target.value)}
-                        maxLength={5000}
-                      />
+                    <label className="inbox-muted" htmlFor="inbox-remarks">
+                      Remarks (required when returning for correction)
                     </label>
-                    <div className="review-decision-actions">
+                    <textarea
+                      id="inbox-remarks"
+                      value={remarks}
+                      maxLength={5000}
+                      onChange={(e) => setRemarks(e.target.value)}
+                    />
+                    <div className="inbox-actions">
                       <button
+                        type="button"
                         className="review-return-button"
                         disabled={busy}
                         onClick={() => review('needs_correction')}
                       >
-                        {busy ? '…' : 'Return for correction'}
+                        {busy ? <LoaderCircle size={20} className="fi-spin" aria-label="Loading" /> : 'Return for correction'}
                       </button>
                       <button
+                        type="button"
                         className="review-approve-button"
                         disabled={busy}
                         onClick={() => review('accepted')}
                       >
-                        {busy ? '…' : 'Accept'}
+                        {busy ? <LoaderCircle size={20} className="fi-spin" aria-label="Loading" /> : 'Accept'}
                       </button>
                     </div>
-                  </div>
+                  </>
                 ) : (
-                  <div className="review-decision-panel">
+                  <>
                     <h4>Review result</h4>
-                    <p>
-                      {selected.bdrrmo_status === 'accepted'
-                        ? 'Accepted by BDRRMO.'
-                        : selected.bdrrmo_status === 'needs_correction'
-                          ? 'Returned to the reporter for correction.'
-                          : `Current status: ${selected.bdrrmo_status ?? '—'}`}
-                    </p>
-                  </div>
+                    <p>Current status: {label(selected.bdrrmo_status)}</p>
+                  </>
                 )}
-              </>
-            )}
-          </div>
+              </div>
+            </>
+          )}
         </div>
       </div>
-    </section>
+    </div>
   );
 }
+

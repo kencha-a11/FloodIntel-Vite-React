@@ -110,3 +110,20 @@
   font-size: 0.78rem;
   color: var(--muted);
 }
+
+/* PH date/time next to notifications */
+.fi-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.fi-header-datetime {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #4b5563;
+  white-space: nowrap;
+}

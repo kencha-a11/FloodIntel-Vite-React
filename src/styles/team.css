@@ -1,0 +1,68 @@
+div:has(> .fi-stats-grid) > .fi-stats-grid {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0 0 16px;
+}
+div:has(> .fi-stats-grid) .fi-stat-card {
+  display: flex; flex-direction: column; gap: 8px; padding: 20px;
+  background: var(--surface, #fff); border: 1px solid var(--border, #e2e8f0);
+  border-left: 4px solid #2563eb; border-radius: 12px;
+}
+div:has(> .fi-stats-grid) .fi-stat-card:nth-child(2) { border-left-color: #16a34a; }
+div:has(> .fi-stats-grid) .fi-stat-card:nth-child(3) { border-left-color: #94a3b8; }
+div:has(> .fi-stats-grid) .fi-stat-label { font-size: 13px; font-weight: 600; color: var(--muted, #64748b); }
+div:has(> .fi-stats-grid) .fi-stat-value { font-size: 30px; line-height: 1.1; }
+div:has(> .fi-stats-grid) > .fi-card {
+  padding: 20px; background: var(--surface, #fff);
+  border: 1px solid var(--border, #e2e8f0); border-radius: 12px;
+}
+div:has(> .fi-stats-grid) .fi-card-header {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-bottom: 16px;
+}
+div:has(> .fi-stats-grid) .fi-filter-form { display: flex; flex-wrap: wrap; flex: 1; gap: 8px; }
+div:has(> .fi-stats-grid) .fi-filter-form .fi-input { flex: 1; min-width: 200px; max-width: 360px; }
+div:has(> .fi-stats-grid) .fi-table-wrapper { overflow-x: auto; }
+div:has(> .fi-stats-grid) .fi-table { width: 100%; border-collapse: collapse; }
+div:has(> .fi-stats-grid) .fi-table :is(th, td) {
+  padding: 12px; text-align: left; border-bottom: 1px solid var(--border, #e2e8f0);
+}
+div:has(> .fi-stats-grid) .fi-action-group { display: flex; gap: 8px; }
+@media (max-width: 600px) {
+  div:has(> .fi-stats-grid) > .fi-stats-grid { grid-template-columns: minmax(0, 1fr); }
+}
+/* reporter form */
+.fi-card:has(> form .fi-form-grid) {
+  box-sizing: border-box; padding: 24px; background: var(--surface, #fff);
+  border: 1px solid var(--border, #e2e8f0); border-left: 4px solid #2563eb; border-radius: 14px;
+}
+.fi-card:has(> form .fi-form-grid) > .fi-card-header {
+  margin: 0 0 20px; padding: 0 0 16px; border-bottom: 1px solid var(--border, #e2e8f0);
+}
+.fi-card:has(> form .fi-form-grid) h2 { margin: 0 0 4px; font-size: 18px; }
+.fi-card:has(> form .fi-form-grid) .fi-card-header p { margin: 0; color: var(--muted, #64748b); }
+.fi-card > form .fi-form-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 0 0 20px;
+}
+.fi-card > form .fi-form-group {
+  display: flex; flex-direction: column; gap: 6px; margin: 0;
+}
+.fi-card > form .fi-form-group label { font-size: 13px; font-weight: 600; }
+.fi-card > form .fi-form-group .fi-input {
+  box-sizing: border-box; width: 100%; padding: 10px 12px; font: inherit;
+  border: 1px solid var(--border, #cbd5e1); border-radius: 8px;
+}
+.fi-card > form .fi-form-group .fi-input:focus {
+  border-color: #2563eb; outline: 2px solid rgba(37, 99, 235, 0.25);
+}
+.fi-card > form > .fi-muted {
+  margin: 0 0 12px; padding-top: 16px; font-size: 13px;
+  border-top: 1px solid var(--border, #e2e8f0);
+}
+.fi-card > form .fi-form-actions { display: flex; justify-content: flex-end; gap: 10px; }
+@media (max-width: 600px) {
+  .fi-card:has(> form .fi-form-grid) { padding: 16px; }
+  .fi-card > form .fi-form-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+div:has(> .fi-stats-grid) .fi-stat-card {
+  flex-direction: row; justify-content: space-between; align-items: center; gap: 12px;
+}
+div:has(> .fi-stats-grid) .fi-stat-value { margin-left: auto; text-align: right; }

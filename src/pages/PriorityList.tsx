@@ -1,3 +1,4 @@
+import { LoaderCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../lib/api';
 
@@ -57,7 +58,7 @@ export default function PriorityList({ token, kind }: { token: string; kind: key
   }, [token, kind]);
 
   if (error) return <div className="error-message" role="alert">{error}</div>;
-  if (!reports) return <p>Loading reports...</p>;
+  if (!reports) return <p><LoaderCircle size={20} className="fi-spin" aria-label="Loading" /></p>;
 
   return (
     <div className="fi-dashboard">
